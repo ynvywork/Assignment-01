@@ -1,0 +1,16 @@
+PACKING LIST
+
+Packing List No: PL-2024-0912
+Date: 15/03/2024
+Shipper: GLOBAL TRADING CO., LTD
+Consignee: VIETNAM IMPORT JSC
+Container No: TCLU 1234567
+
+Description                   HS Code          Qty    Unit Price        Amount
+Cotton T-Shirt (carton)                         50            20          1000
+Denim Jacket (carton)                           20            10           200
+Leather Belt (carton)                           25            20           500
+
+Total Cartons: 95
+Gross Weight: 1255.0 kg
+Net Weight: 1100.0 kg

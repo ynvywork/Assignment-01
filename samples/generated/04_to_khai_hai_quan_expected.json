@@ -1,0 +1,12 @@
+{
+  "name": "04_to_khai_hai_quan",
+  "title": "TỜ KHAI HẢI QUAN NHẬP KHẨU",
+  "should_match": false,
+  "expected_diffs": [
+    {
+      "where": "Ngày đăng ký",
+      "soft": "17/03/2024",
+      "hard": "18/03/2024"
+    }
+  ]
+}

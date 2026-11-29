@@ -1,0 +1,63 @@
+[
+  {
+    "name": "01_commercial_invoice",
+    "title": "COMMERCIAL INVOICE",
+    "should_match": false,
+    "expected_diffs": [
+      {
+        "where": "Total Amount",
+        "soft": "USD 9200.00",
+        "hard": "USD 10100.00"
+      },
+      {
+        "where": "line_item[Denim Jacket]",
+        "changes": {
+          "qty": "250",
+          "amount": "4500.00"
+        }
+      }
+    ]
+  },
+  {
+    "name": "02_packing_list",
+    "title": "PACKING LIST",
+    "should_match": false,
+    "expected_diffs": [
+      {
+        "where": "Gross Weight",
+        "soft": "1250.5 kg",
+        "hard": "1255.0 kg"
+      }
+    ]
+  },
+  {
+    "name": "03_bill_of_lading",
+    "title": "BILL OF LADING",
+    "should_match": false,
+    "expected_diffs": [
+      {
+        "where": "Container No",
+        "soft": "TCLU 1234567",
+        "hard": "TCLU 1284567"
+      }
+    ]
+  },
+  {
+    "name": "04_to_khai_hai_quan",
+    "title": "TỜ KHAI HẢI QUAN NHẬP KHẨU",
+    "should_match": false,
+    "expected_diffs": [
+      {
+        "where": "Ngày đăng ký",
+        "soft": "17/03/2024",
+        "hard": "18/03/2024"
+      }
+    ]
+  },
+  {
+    "name": "05_certificate_of_origin",
+    "title": "CERTIFICATE OF ORIGIN (FORM E)",
+    "should_match": true,
+    "expected_diffs": []
+  }
+]

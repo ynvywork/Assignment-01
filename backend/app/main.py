@@ -1,0 +1,108 @@
+"""DocMatch API — OCR + đối chiếu + chatbot cho chứng từ XNK."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import FastAPI, UploadFile, File, Form
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from .config import settings
+from .ocr import get_ocr
+from .extract.extractor import get_extractor
+from .reconcile.reconciler import reconcile
+from .rag.chatbot import Chatbot
+
+app = FastAPI(title="DocMatch", version="0.1.0")
+
+# State đơn giản cho prototype (1 phiên). Production: tách theo session/DB.
+_state = {"hard_text": "", "soft_text": "", "reconcile": None}
+_chatbot = Chatbot()
+
+ROOT = Path(__file__).resolve().parents[2]
+FRONTEND = ROOT / "frontend" / "index.html"
+SAMPLES = ROOT / "samples"
+if SAMPLES.exists():
+    app.mount("/samples", StaticFiles(directory=str(SAMPLES)), name="samples")
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    if FRONTEND.exists():
+        return FRONTEND.read_text(encoding="utf-8")
+    return "<h1>DocMatch API</h1><p>Frontend không tìm thấy.</p>"
+
+
+@app.get("/api/health")
+def health():
+    return {
+        "status": "ok",
+        "ocr_engine": settings.OCR_ENGINE,
+        "llm_provider": settings.LLM_PROVIDER,
+        "llm_model": settings.LLM_MODEL if settings.LLM_PROVIDER != "mock" else None,
+    }
+
+
+async def _read_input(text: str | None, file: UploadFile | None) -> tuple[str, dict]:
+    """Ưu tiên text dán tay; nếu có file ảnh thì chạy OCR."""
+    meta = {"source": "text", "ocr_confidence": None, "ocr_engine": None}
+    if text and text.strip():
+        return text, meta
+    if file is not None:
+        content = await file.read()
+        name = (file.filename or "").lower()
+        if name.endswith((".txt", ".md", ".json", ".csv")):
+            return content.decode("utf-8", errors="replace"), {**meta, "source": "file_text"}
+        ocr = get_ocr()
+        result = ocr.image_to_text(content)
+        return result.text, {
+            "source": "ocr",
+            "ocr_confidence": round(result.confidence, 3),
+            "ocr_engine": result.engine,
+        }
+    return "", meta
+
+
+@app.post("/api/ingest")
+async def ingest(
+    hard_text: str | None = Form(None),
+    soft_text: str | None = Form(None),
+    hard_file: UploadFile | None = File(None),
+    soft_file: UploadFile | None = File(None),
+):
+    """Nhận 2 phía (dán text hoặc upload) -> OCR/extract -> đối chiếu -> nạp chatbot."""
+    hard_raw, hard_meta = await _read_input(hard_text, hard_file)
+    soft_raw, soft_meta = await _read_input(soft_text, soft_file)
+
+    if not hard_raw.strip() or not soft_raw.strip():
+        return JSONResponse(
+            status_code=400,
+            content={"error": "Cần nội dung cho cả bản cứng và bản mềm (dán text hoặc upload file)."},
+        )
+
+    extractor = get_extractor()
+    hard_doc = extractor.extract(hard_raw)
+    soft_doc = extractor.extract(soft_raw)
+
+    result = reconcile(hard_doc, soft_doc)
+
+    _state.update({"hard_text": hard_raw, "soft_text": soft_raw, "reconcile": result})
+    _chatbot.load(hard_raw, soft_raw, result)
+
+    return {
+        "reconcile": result,
+        "hard_doc": hard_doc.to_dict(),
+        "soft_doc": soft_doc.to_dict(),
+        "hard_meta": hard_meta,
+        "soft_meta": soft_meta,
+    }
+
+
+@app.post("/api/chat")
+async def chat(question: str = Form(...)):
+    if not _state["reconcile"]:
+        return JSONResponse(
+            status_code=400,
+            content={"error": "Chưa có tài liệu. Hãy đối chiếu (ingest) trước."},
+        )
+    return _chatbot.ask(question)

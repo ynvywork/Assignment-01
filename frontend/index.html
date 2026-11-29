@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DocMatch — Đối chiếu chứng từ XNK</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --mut:#94a3b8; --line:#334155;
+          --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; --accent:#38bdf8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg);
+         color:#e2e8f0; line-height:1.5; }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex;
+           align-items:center; gap:12px; }
+  header h1 { font-size:18px; margin:0; }
+  header .badge { font-size:12px; color:var(--mut); border:1px solid var(--line);
+                  padding:2px 8px; border-radius:999px; }
+  main { max-width:1100px; margin:0 auto; padding:24px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card h2 { font-size:14px; margin:0 0 10px; color:var(--accent); }
+  textarea { width:100%; min-height:150px; background:#0b1220; color:#e2e8f0;
+             border:1px solid var(--line); border-radius:8px; padding:10px; font-family:ui-monospace,monospace; font-size:13px; resize:vertical; }
+  input[type=file] { font-size:12px; color:var(--mut); margin-top:8px; width:100%; }
+  button { background:var(--accent); color:#06283d; border:none; border-radius:8px;
+           padding:10px 18px; font-weight:600; cursor:pointer; font-size:14px; }
+  button:disabled { opacity:.5; cursor:default; }
+  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--line); }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+  .verdict { font-size:16px; font-weight:700; padding:10px 14px; border-radius:8px; display:inline-block; }
+  .verdict.ok { background:rgba(34,197,94,.15); color:var(--ok); }
+  .verdict.bad { background:rgba(239,68,68,.15); color:var(--bad); }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:12px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mut); font-weight:600; }
+  .st { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+  .st.match { background:rgba(34,197,94,.15); color:var(--ok); }
+  .st.mismatch { background:rgba(239,68,68,.15); color:var(--bad); }
+  .st.missing { background:rgba(245,158,11,.15); color:var(--warn); }
+  .muted { color:var(--mut); font-size:12px; }
+  .chat { height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:4px; }
+  .msg { padding:8px 12px; border-radius:10px; max-width:85%; font-size:13px; white-space:pre-wrap; }
+  .msg.user { background:var(--accent); color:#06283d; align-self:flex-end; }
+  .msg.bot { background:#0b1220; border:1px solid var(--line); align-self:flex-start; }
+  .msg .src { display:block; margin-top:6px; color:var(--mut); font-size:11px; }
+  .hide { display:none; }
+  .bar { height:8px; border-radius:999px; background:#0b1220; overflow:hidden; margin-top:6px; }
+  .bar > i { display:block; height:100%; background:linear-gradient(90deg,var(--bad),var(--warn),var(--ok)); }
+</style>
+</head>
+<body>
+<header>
+  <h1>📄 DocMatch</h1>
+  <span class="badge">OCR + Đối chiếu + Hỏi đáp chứng từ XNK</span>
+  <span class="badge" id="engineBadge">…</span>
+</header>
+
+<main>
+  <section class="grid2">
+    <div class="card">
+      <h2>① Bản cứng (scan / ảnh)</h2>
+      <textarea id="hardText" placeholder="Dán nội dung OCR bản cứng, hoặc chọn ảnh bên dưới…"></textarea>
+      <input type="file" id="hardFile" accept="image/*,.pdf,.txt,.json,.csv" />
+    </div>
+    <div class="card">
+      <h2>② Bản mềm (file gốc)</h2>
+      <textarea id="softText" placeholder="Dán nội dung bản mềm, hoặc chọn file bên dưới…"></textarea>
+      <input type="file" id="softFile" accept="image/*,.pdf,.txt,.json,.csv" />
+    </div>
+  </section>
+
+  <div class="row">
+    <button id="runBtn" onclick="runReconcile()">Đối chiếu</button>
+    <button class="ghost" onclick="loadSample()">Nạp dữ liệu mẫu</button>
+    <span class="muted" id="status"></span>
+  </div>
+
+  <section id="resultCard" class="card hide" style="margin-top:20px;">
+    <h2>Kết quả đối chiếu</h2>
+    <div id="verdict"></div>
+    <div class="bar"><i id="scoreBar" style="width:0%"></i></div>
+    <div class="muted" id="scoreText" style="margin-top:6px;"></div>
+
+    <table>
+      <thead><tr><th>Trường</th><th>Bản cứng</th><th>Bản mềm</th><th>Trạng thái</th></tr></thead>
+      <tbody id="fieldRows"></tbody>
+    </table>
+
+    <h2 style="margin-top:20px;">Dòng hàng</h2>
+    <table>
+      <thead><tr><th>Mô tả</th><th>SL (cứng/mềm)</th><th>Đơn giá (cứng/mềm)</th><th>Thành tiền (cứng/mềm)</th><th>Trạng thái</th></tr></thead>
+      <tbody id="lineRows"></tbody>
+    </table>
+    <div id="reviewNote" class="muted" style="margin-top:12px;"></div>
+  </section>
+
+  <section id="chatCard" class="card hide" style="margin-top:20px;">
+    <h2>③ Hỏi đáp (chatbot)</h2>
+    <div class="chat" id="chat"></div>
+    <div class="row">
+      <input id="q" style="flex:1; min-width:200px; background:#0b1220; color:#e2e8f0;
+             border:1px solid var(--line); border-radius:8px; padding:10px;"
+             placeholder="VD: Tổng tiền 2 bản có khớp không? Số invoice là gì?"
+             onkeydown="if(event.key==='Enter')sendChat()" />
+      <button onclick="sendChat()">Gửi</button>
+    </div>
+  </section>
+</main>
+
+<script>
+async function health() {
+  try {
+    const r = await (await fetch('/api/health')).json();
+    document.getElementById('engineBadge').textContent =
+      `OCR: ${r.ocr_engine} · LLM: ${r.llm_provider}`;
+  } catch {}
+}
+health();
+
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+async function runReconcile() {
+  const fd = new FormData();
+  fd.append('hard_text', document.getElementById('hardText').value);
+  fd.append('soft_text', document.getElementById('softText').value);
+  const hf = document.getElementById('hardFile').files[0];
+  const sf = document.getElementById('softFile').files[0];
+  if (hf) fd.append('hard_file', hf);
+  if (sf) fd.append('soft_file', sf);
+
+  const status = document.getElementById('status');
+  status.textContent = 'Đang OCR & đối chiếu…';
+  document.getElementById('runBtn').disabled = true;
+  try {
+    const res = await fetch('/api/ingest', { method:'POST', body:fd });
+    const data = await res.json();
+    if (!res.ok) { status.textContent = '⚠ ' + (data.error||'Lỗi'); return; }
+    render(data);
+    status.textContent = 'Xong.';
+  } catch(e) { status.textContent = '⚠ ' + e.message; }
+  finally { document.getElementById('runBtn').disabled = false; }
+}
+
+function render(data) {
+  const r = data.reconcile;
+  document.getElementById('resultCard').classList.remove('hide');
+  document.getElementById('chatCard').classList.remove('hide');
+
+  const v = document.getElementById('verdict');
+  const ok = r.verdict === 'KHỚP';
+  v.innerHTML = `<span class="verdict ${ok?'ok':'bad'}">${ok?'✓ ':'✗ '}${r.verdict}</span>`;
+  document.getElementById('scoreBar').style.width = r.match_score + '%';
+  const s = r.summary;
+  document.getElementById('scoreText').textContent =
+    `Điểm khớp ${r.match_score}% · Field: ${s.field_match} khớp / ${s.field_mismatch} lệch / ${s.field_missing} thiếu`
+    + ` · Dòng hàng: ${s.line_match} khớp / ${s.line_mismatch} lệch / ${s.line_missing} thiếu`;
+
+  const fr = document.getElementById('fieldRows');
+  fr.innerHTML = r.fields.map(f =>
+    `<tr><td>${esc(f.label)}</td><td>${esc(f.hard)}</td><td>${esc(f.soft)}</td>
+     <td><span class="st ${f.status}">${f.status}</span></td></tr>`).join('');
+
+  const lr = document.getElementById('lineRows');
+  lr.innerHTML = r.line_items.length ? r.line_items.map(it => {
+    const h = it.hard||{}, so = it.soft||{};
+    const desc = (h.description||so.description||'');
+    return `<tr><td>${esc(desc)}</td>
+      <td>${esc(fmt(h.quantity))} / ${esc(fmt(so.quantity))}</td>
+      <td>${esc(fmt(h.unit_price))} / ${esc(fmt(so.unit_price))}</td>
+      <td>${esc(fmt(h.amount))} / ${esc(fmt(so.amount))}</td>
+      <td><span class="st ${it.status}">${it.status}</span></td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="muted">Không trích được dòng hàng.</td></tr>';
+
+  const rn = document.getElementById('reviewNote');
+  rn.textContent = r.needs_review.length
+    ? '⚠ Cần người review (độ tin cậy thấp / thiếu): ' + r.needs_review.join(', ')
+    : '';
+}
+function fmt(x){ return x==null?'–':x; }
+
+async function sendChat() {
+  const q = document.getElementById('q');
+  const text = q.value.trim();
+  if (!text) return;
+  addMsg(text, 'user');
+  q.value = '';
+  const fd = new FormData(); fd.append('question', text);
+  try {
+    const res = await fetch('/api/chat', { method:'POST', body:fd });
+    const data = await res.json();
+    if (!res.ok) { addMsg('⚠ ' + (data.error||'Lỗi'), 'bot'); return; }
+    let src = (data.sources||[]).map(s => `${s.source}`).filter((v,i,a)=>a.indexOf(v)===i).join(', ');
+    addMsg(data.answer + (src ? '' : ''), 'bot', src);
+  } catch(e) { addMsg('⚠ ' + e.message, 'bot'); }
+}
+function addMsg(text, who, src) {
+  const c = document.getElementById('chat');
+  const d = document.createElement('div');
+  d.className = 'msg ' + who;
+  d.innerHTML = esc(text) + (src ? `<span class="src">Nguồn: ${esc(src)}</span>` : '');
+  c.appendChild(d); c.scrollTop = c.scrollHeight;
+}
+
+async function loadSample() {
+  try {
+    const h = await (await fetch('/samples/invoice_hard.txt')).text();
+    const s = await (await fetch('/samples/invoice_soft.txt')).text();
+    document.getElementById('hardText').value = h;
+    document.getElementById('softText').value = s;
+    document.getElementById('status').textContent = 'Đã nạp mẫu — bấm Đối chiếu.';
+  } catch {
+    document.getElementById('status').textContent = 'Không tải được mẫu (xem thư mục samples/).';
+  }
+}
+</script>
+</body>
+</html>

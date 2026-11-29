@@ -1,0 +1,12 @@
+{
+  "name": "02_packing_list",
+  "title": "PACKING LIST",
+  "should_match": false,
+  "expected_diffs": [
+    {
+      "where": "Gross Weight",
+      "soft": "1250.5 kg",
+      "hard": "1255.0 kg"
+    }
+  ]
+}

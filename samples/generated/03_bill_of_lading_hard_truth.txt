@@ -1,0 +1,16 @@
+BILL OF LADING
+
+B/L No: MAEU-7788991
+Date: 16/03/2024
+Shipper: GLOBAL TRADING CO., LTD
+Consignee: VIETNAM IMPORT JSC
+Port of Loading: Shanghai, China
+Port of Discharge: Hai Phong, Vietnam
+Vessel: EVER GIVEN 042E
+Container No: TCLU 1284567
+
+Description                   HS Code          Qty    Unit Price        Amount
+Garments in cartons                             95                            
+
+Gross Weight: 1250.5 kg
+Freight: PREPAID

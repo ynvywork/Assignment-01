@@ -1,0 +1,20 @@
+COMMERCIAL INVOICE
+
+Invoice No: INV-2024-0912
+Date: 15/03/2024
+Seller: GLOBAL TRADING CO., LTD
+Seller Tax Code: 0101234567
+Buyer: VIETNAM IMPORT JSC
+Buyer Tax Code: 0309876543
+Incoterm: CIF
+Currency: USD
+Container No: TCLU 1234567
+
+Description                   HS Code          Qty    Unit Price        Amount
+Cotton T-Shirt                6109.10         1000          3.50       3500.00
+Denim Jacket                  6203.42          200         18.00       3600.00
+Leather Belt                  4203.30          500          4.20       2100.00
+
+Gross Weight: 1250.5 kg
+Net Weight: 1100.0 kg
+Total Amount: USD 9200.00

@@ -1,0 +1,14 @@
+# --- Core (bắt buộc, đủ để chạy demo offline) ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+
+# --- OCR engines (tùy chọn — cài khi muốn OCR ảnh thật) ---
+# pytesseract==0.3.13      # cần cài Tesseract-OCR + gói ngôn ngữ 'vie'
+# pillow==11.1.0
+# easyocr==1.7.2           # hỗ trợ tiếng Việt, tải model lần đầu
+# pdf2image==1.17.0        # tách trang PDF thành ảnh
+
+# --- On-prem production (tùy chọn) ---
+# vietocr==0.3.13          # OCR tiếng Việt + chữ viết tay
+# requests==2.32.3         # gọi Ollama / OpenAI-compatible

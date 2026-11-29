@@ -1,0 +1,15 @@
+CERTIFICATE OF ORIGIN (FORM E)
+
+C/O No: E24-0456789
+Date: 16/03/2024
+Exporter: GLOBAL TRADING CO., LTD
+Consignee: VIETNAM IMPORT JSC
+Country of Origin: CHINA
+Incoterm: CIF
+
+Description                   HS Code          Qty    Unit Price        Amount
+Cotton T-Shirt                6109.10         1000          3.50       3500.00
+Denim Jacket                  6203.42          200         18.00       3600.00
+Leather Belt                  4203.30          500          4.20       2100.00
+
+Total Amount: USD 9200.00

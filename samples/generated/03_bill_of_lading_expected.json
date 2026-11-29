@@ -1,0 +1,12 @@
+{
+  "name": "03_bill_of_lading",
+  "title": "BILL OF LADING",
+  "should_match": false,
+  "expected_diffs": [
+    {
+      "where": "Container No",
+      "soft": "TCLU 1234567",
+      "hard": "TCLU 1284567"
+    }
+  ]
+}

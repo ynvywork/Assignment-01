@@ -1,0 +1,19 @@
+{
+  "name": "01_commercial_invoice",
+  "title": "COMMERCIAL INVOICE",
+  "should_match": false,
+  "expected_diffs": [
+    {
+      "where": "Total Amount",
+      "soft": "USD 9200.00",
+      "hard": "USD 10100.00"
+    },
+    {
+      "where": "line_item[Denim Jacket]",
+      "changes": {
+        "qty": "250",
+        "amount": "4500.00"
+      }
+    }
+  ]
+}
