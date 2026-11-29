@@ -37,6 +37,18 @@ Mở http://localhost:8000 → upload 2 chứng từ (hoặc dán text) → xem 
 > adapter mock + ô dán text, phần trích xuất & chat có fallback rule-based. Cắm engine thật
 > bằng biến môi trường (xem `docs/02-architecture.md`).
 
+## Hỏi đáp toàn hệ thống (tra cứu mọi chứng từ)
+
+Ngoài hỏi về cặp vừa đối chiếu, có thể hỏi về **bất kỳ chứng từ nào trong kho** mà không cần
+mở trước. `POST /api/ask` (hoặc gõ thẳng vào khung chat):
+- **Tra cứu**: *"Tổng tiền của INV-2024-0912?"*, *"Số container của tờ khai 103456789012?"* —
+  nếu câu hỏi có mã chứng từ, hệ thống chỉ tra trong đúng chứng từ đó rồi trích nguồn.
+- **Tổng hợp**: *"Chứng từ nào dùng điều kiện CIF?"*, *"Có bao nhiêu chứng từ của VIETNAM
+  IMPORT JSC?"* — lọc theo Incoterm / đồng tiền / tên các bên.
+
+Kho tri thức (`app/rag/kb.py`) index toàn bộ `samples/soft_repo`. Bật LLM (`LLM_PROVIDER=ollama`)
+để câu trả lời tra cứu tự nhiên hơn; không có LLM thì trả đoạn liên quan nhất kèm mã chứng từ.
+
 ## Scan QR → tự tra bản mềm (không cần upload 2 bản)
 
 Chứng từ XNK thường có **mã định danh duy nhất in sẵn** (số tờ khai, số B/L, số invoice, hoặc

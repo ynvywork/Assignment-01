@@ -13,13 +13,15 @@ from .barcode import read_codes, extract_key
 from . import repo
 from .extract.extractor import get_extractor
 from .reconcile.reconciler import reconcile
-from .rag.chatbot import Chatbot
+from .rag.chatbot import Chatbot, _summarize_reconcile
+from .rag.kb import KnowledgeBase
 
 app = FastAPI(title="DocMatch", version="0.1.0")
 
 # State đơn giản cho prototype (1 phiên). Production: tách theo session/DB.
 _state = {"hard_text": "", "soft_text": "", "reconcile": None}
 _chatbot = Chatbot()
+_kb = KnowledgeBase()  # hỏi đáp toàn hệ thống (kho bản mềm)
 
 ROOT = Path(__file__).resolve().parents[2]
 FRONTEND = ROOT / "frontend" / "index.html"
@@ -42,6 +44,7 @@ def health():
         "ocr_engine": settings.OCR_ENGINE,
         "llm_provider": settings.LLM_PROVIDER,
         "llm_model": settings.LLM_MODEL if settings.LLM_PROVIDER != "mock" else None,
+        "kb_count": _kb.stats()["count"],
     }
 
 
@@ -157,11 +160,21 @@ async def scan(hard_file: UploadFile = File(...)):
     }
 
 
+def _session_ctx() -> dict | None:
+    """Ngữ cảnh phiên: kết quả đối chiếu vừa chạy (nếu có) để hỏi đáp tham chiếu được."""
+    if _state["reconcile"]:
+        return {"text": _summarize_reconcile(_state["reconcile"]), "source": "kết quả đối chiếu"}
+    return None
+
+
+@app.post("/api/ask")
+async def ask(question: str = Form(...)):
+    """Hỏi đáp TOÀN HỆ THỐNG: tra cứu/tổng hợp trên mọi chứng từ trong kho,
+    cộng thêm kết quả đối chiếu của phiên hiện tại (nếu có)."""
+    return _kb.answer(question, extra=_session_ctx())
+
+
 @app.post("/api/chat")
 async def chat(question: str = Form(...)):
-    if not _state["reconcile"]:
-        return JSONResponse(
-            status_code=400,
-            content={"error": "Chưa có tài liệu. Hãy đối chiếu (ingest) trước."},
-        )
-    return _chatbot.ask(question)
+    """Giữ tương thích: giờ chat cũng hỏi được toàn hệ thống (qua KB)."""
+    return _kb.answer(question, extra=_session_ctx())

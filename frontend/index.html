@@ -3,338 +3,318 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Trợ lý đối chiếu chứng từ</title>
+<title>DocMatch — Trợ lý chứng từ xuất nhập khẩu</title>
 <style>
   :root{
-    --bg:#eef2f7; --panel:#ffffff; --ink:#1f2937; --mut:#6b7280;
-    --accent:#2563eb; --accent-ink:#ffffff; --line:#e5e7eb;
-    --ok:#16a34a; --okbg:#dcfce7; --bad:#dc2626; --badbg:#fee2e2;
-    --warn:#d97706; --warnbg:#fef3c7; --bot:#f1f5f9;
+    --bg:#f3f5f8; --surface:#ffffff; --ink:#0f172a; --mut:#64748b; --faint:#94a3b8;
+    --line:#e4e8ee; --brand:#15223b; --accent:#1d4ed8; --accent-weak:#eef3ff;
+    --ok:#15803d; --okbg:#eaf6ec; --bad:#b91c1c; --badbg:#fcecec; --warn:#b45309; --warnbg:#fbf1e3;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;height:100%;}
-  body{font-family:system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);
-       display:flex;flex-direction:column;height:100vh;}
+  body{font-family:"Segoe UI",system-ui,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);
+       display:flex;flex-direction:column;height:100vh;font-size:14.5px;-webkit-font-smoothing:antialiased;}
+  svg{display:block;}
 
-  header{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 18px;
-         display:flex;align-items:center;gap:12px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
-  .ava{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#06b6d4);
-       display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
-  header h1{font-size:16px;margin:0;}
-  header .sub{font-size:12px;color:var(--mut);margin-top:2px;}
-  header .status{margin-left:auto;font-size:11px;color:var(--mut);display:flex;align-items:center;gap:5px;}
-  header .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);}
+  header{background:var(--surface);border-bottom:1px solid var(--line);padding:0 20px;height:60px;
+         display:flex;align-items:center;gap:13px;}
+  .logo{width:36px;height:36px;border-radius:9px;background:var(--brand);display:flex;
+        align-items:center;justify-content:center;color:#fff;flex-shrink:0;}
+  .brand h1{font-size:15.5px;margin:0;font-weight:650;letter-spacing:-.2px;}
+  .brand .sub{font-size:12px;color:var(--mut);margin-top:1px;}
+  .hstat{margin-left:auto;display:flex;gap:16px;align-items:center;}
+  .chip{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px;}
+  .chip b{color:var(--ink);font-weight:600;}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);}
 
-  .chat{flex:1;overflow-y:auto;padding:22px 16px;}
-  .wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:16px;}
+  .chat{flex:1;overflow-y:auto;padding:26px 16px;}
+  .wrap{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:18px;}
 
-  .msg{display:flex;gap:10px;align-items:flex-end;}
-  .msg .b{max-width:78%;padding:12px 15px;border-radius:18px;font-size:14.5px;line-height:1.55;
-          white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px 2px rgba(0,0,0,.05);}
-  .msg.bot .b{background:var(--panel);border-bottom-left-radius:5px;}
+  .msg{display:flex;gap:11px;align-items:flex-start;}
   .msg.user{flex-direction:row-reverse;}
-  .msg.user .b{background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:5px;}
-  .msg .mava{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;
-             justify-content:center;font-size:16px;background:#e0e7ff;}
-  .msg.user .mava{background:#dbeafe;}
-  .msg .b b{font-weight:650;}
+  .av{width:28px;height:28px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;
+      justify-content:center;background:var(--brand);color:#fff;margin-top:1px;}
+  .msg.user .av{background:#cbd5e1;color:#334155;border-radius:50%;}
+  .b{max-width:76%;padding:11px 15px;border-radius:12px;line-height:1.6;white-space:pre-wrap;
+     word-wrap:break-word;}
+  .msg.bot .b{background:var(--surface);border:1px solid var(--line);border-top-left-radius:4px;}
+  .msg.user .b{background:var(--accent);color:#fff;border-top-right-radius:4px;}
+  .b b{font-weight:650;}
+  .b .src{margin-top:8px;font-size:11.5px;color:var(--faint);display:flex;align-items:center;gap:5px;}
 
-  /* Thẻ kết quả thân thiện */
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0;
-        overflow:hidden;max-width:78%;box-shadow:0 2px 8px rgba(0,0,0,.06);}
-  .card .top{padding:14px 16px;display:flex;align-items:center;gap:12px;}
-  .card .top.ok{background:var(--okbg);} .card .top.bad{background:var(--badbg);}
-  .card .top .ic{font-size:26px;}
-  .card .top .t{font-weight:700;font-size:15px;}
+  /* chip gợi ý câu hỏi */
+  .examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
+  .ex{font-size:12.5px;border:1px solid var(--line);background:var(--surface);color:var(--accent);
+      padding:7px 12px;border-radius:999px;cursor:pointer;transition:.12s;}
+  .ex:hover{background:var(--accent-weak);border-color:#c7d7fb;}
+
+  /* thẻ kết quả */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+        max-width:76%;}
+  .card .top{padding:13px 16px;display:flex;align-items:center;gap:11px;border-left:4px solid;}
+  .card .top.ok{background:var(--okbg);border-color:var(--ok);}
+  .card .top.bad{background:var(--badbg);border-color:var(--bad);}
+  .card .top .t{font-weight:650;font-size:14.5px;}
   .card .top .s{font-size:12px;color:var(--mut);margin-top:2px;}
-  .card .body{padding:12px 16px;}
-  .diff{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+  .card .body{padding:6px 16px 14px;}
+  .diff{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);}
   .diff:last-child{border-bottom:none;}
-  .diff .k{font-size:16px;line-height:1.2;}
-  .diff .lbl{font-weight:600;}
-  .diff .val{color:var(--mut);font-size:12.5px;margin-top:2px;}
-  .diff .val .h{color:var(--bad);} .diff .val .s{color:#1d4ed8;}
-  .allgood{color:var(--ok);font-size:14px;padding:4px 0;}
-  .toggle{margin-top:10px;background:none;border:none;color:var(--accent);font-size:13px;
-          cursor:pointer;padding:6px 0;font-weight:600;}
-  .detail{display:none;margin-top:8px;border-top:1px solid var(--line);padding-top:10px;}
+  .diff .k{color:var(--bad);flex-shrink:0;margin-top:1px;}
+  .diff .k.miss{color:var(--warn);}
+  .diff .lbl{font-weight:600;font-size:13.5px;}
+  .diff .val{color:var(--mut);font-size:12.5px;margin-top:3px;}
+  .diff .val .h{color:var(--bad);font-weight:600;} .diff .val .s{color:var(--accent);font-weight:600;}
+  .allgood{color:var(--ok);font-size:13.5px;padding:8px 0;display:flex;gap:8px;align-items:center;}
+  .toggle{margin-top:4px;background:none;border:none;color:var(--accent);font-size:13px;cursor:pointer;
+          padding:8px 0;font-weight:600;display:flex;align-items:center;gap:6px;}
+  .detail{display:none;margin-top:4px;border-top:1px solid var(--line);padding-top:12px;}
   .detail.open{display:block;}
   table{width:100%;border-collapse:collapse;font-size:12px;}
-  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top;}
   th{color:var(--mut);font-weight:600;}
-  .pill{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap;}
+  .pill{font-size:10px;font-weight:700;padding:2px 8px;border-radius:5px;white-space:nowrap;text-transform:uppercase;letter-spacing:.3px;}
   .pill.match{background:var(--okbg);color:var(--ok);}
   .pill.mismatch{background:var(--badbg);color:var(--bad);}
   .pill.missing{background:var(--warnbg);color:var(--warn);}
 
-  /* typing */
-  .typing .b{display:flex;gap:4px;padding:14px 16px;}
-  .typing span{width:7px;height:7px;border-radius:50%;background:#cbd5e1;animation:bl 1.2s infinite;}
+  .typing .b{display:flex;gap:4px;padding:15px 16px;}
+  .typing span{width:6px;height:6px;border-radius:50%;background:#cbd5e1;animation:bl 1.2s infinite;}
   .typing span:nth-child(2){animation-delay:.2s;} .typing span:nth-child(3){animation-delay:.4s;}
   @keyframes bl{0%,60%,100%{opacity:.3;transform:translateY(0);}30%{opacity:1;transform:translateY(-4px);}}
 
-  /* composer */
-  .composer{background:var(--panel);border-top:1px solid var(--line);padding:12px 16px;}
-  .cwrap{max-width:780px;margin:0 auto;}
-  .slots{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;}
-  .slot{display:inline-flex;align-items:center;gap:7px;border:1.5px dashed #cbd5e1;border-radius:12px;
-        padding:8px 12px;font-size:13px;color:var(--mut);cursor:pointer;background:#f8fafc;transition:.15s;}
-  .slot:hover{border-color:var(--accent);color:var(--accent);}
-  .slot.filled{border-style:solid;border-color:var(--ok);background:var(--okbg);color:#166534;}
-  .slot .x{margin-left:3px;font-weight:700;opacity:.6;}
-  .slot .x:hover{opacity:1;}
-  .ghost{background:none;border:1px solid var(--line);border-radius:12px;padding:8px 12px;
-         font-size:13px;color:var(--mut);cursor:pointer;}
-  .ghost:hover{color:var(--accent);border-color:var(--accent);}
+  .composer{background:var(--surface);border-top:1px solid var(--line);padding:12px 16px;}
+  .cwrap{max-width:820px;margin:0 auto;}
+  .tools{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;align-items:center;}
+  .tool{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:9px;
+        padding:7px 12px;font-size:12.8px;color:#334155;cursor:pointer;background:var(--surface);transition:.12s;}
+  .tool:hover{border-color:var(--accent);color:var(--accent);}
+  .tool.filled{border-color:var(--ok);background:var(--okbg);color:#166534;}
+  .tool .x{opacity:.55;font-weight:700;} .tool .x:hover{opacity:1;}
+  .tool svg{opacity:.85;}
+  .cta{width:100%;margin-bottom:10px;background:var(--accent);color:#fff;border:none;border-radius:10px;
+       padding:11px;font-size:14px;font-weight:600;cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center;}
+  .cta:disabled{display:none;}
   .inrow{display:flex;gap:10px;align-items:flex-end;}
-  textarea#q{flex:1;resize:none;border:1px solid var(--line);border-radius:14px;padding:11px 14px;
-             font-size:14.5px;font-family:inherit;max-height:120px;min-height:46px;line-height:1.4;}
-  textarea#q:focus{outline:none;border-color:var(--accent);}
-  .send{background:var(--accent);color:#fff;border:none;border-radius:50%;width:46px;height:46px;
-        font-size:18px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  textarea#q{flex:1;resize:none;border:1px solid var(--line);border-radius:11px;padding:11px 14px;
+             font-size:14.5px;font-family:inherit;max-height:120px;min-height:44px;line-height:1.4;background:#fafbfc;}
+  textarea#q:focus{outline:none;border-color:var(--accent);background:#fff;}
+  .send{background:var(--accent);color:#fff;border:none;border-radius:10px;width:44px;height:44px;
+        cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
   .send:disabled{opacity:.45;cursor:default;}
-  .cta{width:100%;margin-top:9px;background:var(--accent);color:#fff;border:none;border-radius:12px;
-       padding:11px;font-size:14px;font-weight:600;cursor:pointer;}
-  .cta:disabled{opacity:.45;cursor:default;}
-  .hint{font-size:11px;color:var(--mut);margin-top:7px;text-align:center;}
+  .hint{font-size:11px;color:var(--faint);margin-top:8px;text-align:center;}
 </style>
 </head>
 <body>
 <header>
-  <div class="ava">📋</div>
-  <div>
-    <h1>Trợ lý đối chiếu chứng từ</h1>
-    <div class="sub">Gửi bản cứng (scan) & bản mềm — tôi kiểm tra giúp bạn</div>
+  <div class="logo">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
   </div>
-  <div class="status"><span class="dot"></span><span id="eng">…</span></div>
+  <div class="brand">
+    <h1>DocMatch</h1>
+    <div class="sub">Trợ lý đối chiếu & tra cứu chứng từ xuất nhập khẩu</div>
+  </div>
+  <div class="hstat">
+    <div class="chip" id="kbChip"></div>
+    <div class="chip"><span class="dot"></span><span id="eng">…</span></div>
+  </div>
 </header>
 
 <div class="chat"><div class="wrap" id="messages"></div></div>
 
 <div class="composer"><div class="cwrap">
-  <div class="slots">
-    <label class="slot" id="slotHard">📎 Bản cứng (scan)
+  <div class="tools">
+    <label class="tool" id="toolScan">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+      Quét mã (tự tra)
+      <input type="file" id="fScan" accept="image/*" hidden>
+    </label>
+    <label class="tool" id="toolHard">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+      <span class="lbl">Bản cứng</span>
       <input type="file" id="fHard" accept="image/*,.pdf,.txt,.json,.csv" hidden>
     </label>
-    <label class="slot" id="slotSoft">📄 Bản mềm (file gốc)
+    <label class="tool" id="toolSoft">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+      <span class="lbl">Bản mềm</span>
       <input type="file" id="fSoft" accept="image/*,.pdf,.txt,.json,.csv" hidden>
     </label>
-    <button class="ghost" id="scanBtn">📷 Scan bản cứng (tự tra bản mềm)</button>
-    <input type="file" id="fScan" accept="image/*" hidden>
-    <button class="ghost" id="sampleBtn">✨ Dùng dữ liệu mẫu</button>
+    <button class="tool" id="sampleBtn">Dùng dữ liệu mẫu</button>
   </div>
-  <button class="cta" id="matchBtn" disabled>Đối chiếu 2 bản</button>
-  <div class="inrow" style="margin-top:9px;">
-    <textarea id="q" rows="1" placeholder="Hỏi tôi về chứng từ… (vd: Tổng tiền có khớp không?)"></textarea>
-    <button class="send" id="sendBtn">➤</button>
+  <button class="cta" id="matchBtn" disabled>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+    Đối chiếu 2 bản
+  </button>
+  <div class="inrow">
+    <textarea id="q" rows="1" placeholder="Hỏi về bất kỳ chứng từ nào trong hệ thống…"></textarea>
+    <button class="send" id="sendBtn" title="Gửi">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+    </button>
   </div>
-  <div class="hint">Mẹo: đính kèm ảnh scan ở ô “Bản cứng” và file gốc ở ô “Bản mềm”, rồi bấm “Đối chiếu 2 bản”.</div>
+  <div class="hint">Quét mã QR để tự tra bản mềm · hoặc đính kèm 2 bản để đối chiếu · hoặc hỏi đáp trực tiếp.</div>
 </div></div>
 
 <script>
-const S = { hard:null, soft:null, reconciled:false };
-const M = document.getElementById('messages');
+const S={hard:null,soft:null};
+const M=document.getElementById('messages');
+const ICON={bot:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>',
+  user:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+  ok:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>',
+  bad:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  dot:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>'};
 
 fetch('/api/health').then(r=>r.json()).then(d=>{
-  document.getElementById('eng').textContent = `OCR: ${d.ocr_engine}`;
+  document.getElementById('eng').textContent=`OCR: ${d.ocr_engine}`;
+  if(d.kb_count!=null) document.getElementById('kbChip').innerHTML=`<b>${d.kb_count}</b> chứng từ trong hệ thống`;
 }).catch(()=>{});
 
-function esc(s){return (s==null?'':String(s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function esc(s){return(s==null?'':String(s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
 function md(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');}
 function fmtNum(x){const n=Number(x);return isNaN(n)?esc(x):n.toLocaleString('vi-VN');}
 function scroll(){const c=document.querySelector('.chat');c.scrollTop=c.scrollHeight;}
 
-function bubble(text, who){
-  const row=document.createElement('div'); row.className='msg '+who;
-  row.innerHTML=`<div class="mava">${who==='bot'?'📋':'🧑'}</div><div class="b">${md(text)}</div>`;
-  M.appendChild(row); scroll(); return row;
+function bubble(text,who){
+  const r=document.createElement('div');r.className='msg '+who;
+  r.innerHTML=`<div class="av">${ICON[who==='bot'?'bot':'user']}</div><div class="b">${md(text)}</div>`;
+  M.appendChild(r);scroll();return r;
 }
 function typing(){
-  const row=document.createElement('div'); row.className='msg bot typing';
-  row.innerHTML=`<div class="mava">📋</div><div class="b"><span></span><span></span><span></span></div>`;
-  M.appendChild(row); scroll(); return row;
+  const r=document.createElement('div');r.className='msg bot typing';
+  r.innerHTML=`<div class="av">${ICON.bot}</div><div class="b"><span></span><span></span><span></span></div>`;
+  M.appendChild(r);scroll();return r;
 }
 
 function greet(){
-  bubble('Xin chào 👋 Tôi là trợ lý đối chiếu chứng từ. Có 2 cách dùng:\n\n📷 **Nhanh nhất** — nếu chứng từ có **mã QR**: bấm **“Scan bản cứng (tự tra bản mềm)”**, tôi tự đọc mã và tìm đúng bản mềm trong kho để đối chiếu.\n\n📎 **Thủ công** — đính kèm cả **bản cứng** và **bản mềm** rồi bấm **“Đối chiếu 2 bản”**.\n\nChưa có chứng từ? Bấm **“Dùng dữ liệu mẫu”** để thử ngay.','bot');
+  const r=bubble('Xin chào, tôi là **DocMatch** — trợ lý chứng từ xuất nhập khẩu. Tôi giúp bạn:\n\n**1. Đối chiếu chứng từ** — quét mã QR trên bản cứng để tôi tự tra bản mềm, hoặc đính kèm cả hai bản.\n**2. Tra cứu toàn hệ thống** — hỏi về bất kỳ chứng từ nào đang có, không cần mở trước.\n\nBạn có thể bắt đầu bằng một câu hỏi:','bot');
+  const ex=document.createElement('div');ex.className='examples';
+  ['Tổng tiền của INV-2024-0912?','Chứng từ nào dùng điều kiện CIF?','Có bao nhiêu chứng từ của VIETNAM IMPORT JSC?']
+    .forEach(t=>{const b=document.createElement('button');b.className='ex';b.textContent=t;
+      b.onclick=()=>{document.getElementById('q').value=t;sendChat();};ex.appendChild(b);});
+  r.querySelector('.b').appendChild(ex);
 }
 
-/* ----- đính kèm ----- */
-function refreshSlots(){
-  const sh=document.getElementById('slotHard'), ss=document.getElementById('slotSoft');
-  sh.classList.toggle('filled', !!S.hard);
-  ss.classList.toggle('filled', !!S.soft);
-  sh.firstChild.textContent = S.hard ? `✓ Bản cứng: ${S.hard.name} ` : '📎 Bản cứng (scan) ';
-  ss.firstChild.textContent = S.soft ? `✓ Bản mềm: ${S.soft.name} ` : '📄 Bản mềm (file gốc) ';
-  // nút xoá
-  [['slotHard','hard'],['slotSoft','soft']].forEach(([id,k])=>{
-    const el=document.getElementById(id); let x=el.querySelector('.x');
-    if(S[k] && !x){ x=document.createElement('span'); x.className='x'; x.textContent='✕';
-      x.onclick=(e)=>{e.preventDefault();e.stopPropagation();S[k]=null;refreshSlots();};
-      el.appendChild(x);
-    } else if(!S[k] && x){ x.remove(); }
+/* ---- đính kèm ---- */
+function refresh(){
+  const th=document.getElementById('toolHard'),ts=document.getElementById('toolSoft');
+  th.classList.toggle('filled',!!S.hard);ts.classList.toggle('filled',!!S.soft);
+  th.querySelector('.lbl').textContent=S.hard?`Bản cứng: ${S.hard.name}`:'Bản cứng';
+  ts.querySelector('.lbl').textContent=S.soft?`Bản mềm: ${S.soft.name}`:'Bản mềm';
+  [['toolHard','hard'],['toolSoft','soft']].forEach(([id,k])=>{
+    const el=document.getElementById(id);let x=el.querySelector('.x');
+    if(S[k]&&!x){x=document.createElement('span');x.className='x';x.textContent='✕';
+      x.onclick=e=>{e.preventDefault();e.stopPropagation();S[k]=null;refresh();};el.appendChild(x);}
+    else if(!S[k]&&x)x.remove();
   });
-  document.getElementById('matchBtn').disabled = !(S.hard && S.soft);
+  document.getElementById('matchBtn').disabled=!(S.hard&&S.soft);
 }
-function setSlot(k, file, text, name){ S[k] = {file, text, name}; refreshSlots(); }
-
-document.getElementById('fHard').onchange=e=>{const f=e.target.files[0]; if(f) setSlot('hard', f, null, f.name);};
-document.getElementById('fSoft').onchange=e=>{const f=e.target.files[0]; if(f) setSlot('soft', f, null, f.name);};
-
-/* ----- scan tự tra: chỉ gửi bản cứng, hệ thống đọc QR -> tra kho bản mềm ----- */
-document.getElementById('scanBtn').onclick=()=>document.getElementById('fScan').click();
-document.getElementById('fScan').onchange=e=>{const f=e.target.files[0]; if(f) scanAndMatch(f); e.target.value='';};
-async function scanAndMatch(file){
-  bubble('Mình scan một bản cứng, nhờ bạn tự tra bản mềm giúp nhé 📷','user');
-  const t=typing();
-  const fd=new FormData(); fd.append('hard_file', file);
-  try{
-    const res=await fetch('/api/scan',{method:'POST',body:fd});
-    const data=await res.json(); t.remove();
-    if(!res.ok){
-      let m=data.error||'Có lỗi xảy ra.';
-      if(data.detected_key) m+=`\n\nMã đọc được: **${data.detected_key}**. Hãy kiểm tra bản mềm đã có trong kho chưa.`;
-      bubble('⚠️ '+m,'bot'); return;
-    }
-    const via = data.key_source==='qr' ? 'mã QR' : 'số chứng từ (OCR)';
-    bubble(`📷 Đã đọc ${via}: **${data.detected_key}** → tìm thấy bản mềm tương ứng trong kho ✅\nĐang đối chiếu…`,'bot');
-    S.reconciled=true;
-    renderResult(data.reconcile, data.hard_meta);
-  }catch(e){ t.remove(); bubble('⚠️ '+e.message,'bot'); }
-}
+function setSlot(k,file,text,name){S[k]={file,text,name};refresh();}
+document.getElementById('fHard').onchange=e=>{const f=e.target.files[0];if(f)setSlot('hard',f,null,f.name);};
+document.getElementById('fSoft').onchange=e=>{const f=e.target.files[0];if(f)setSlot('soft',f,null,f.name);};
 
 document.getElementById('sampleBtn').onclick=async()=>{
   try{
-    const h=await (await fetch('/samples/invoice_hard.txt')).text();
-    const s=await (await fetch('/samples/invoice_soft.txt')).text();
-    setSlot('hard', null, h, 'hóa đơn (mẫu)');
-    setSlot('soft', null, s, 'hóa đơn (mẫu)');
-    bubble('Đã nạp một cặp hóa đơn mẫu. Bấm **“Đối chiếu 2 bản”** để tôi kiểm tra nhé!','bot');
-  }catch{ bubble('Xin lỗi, không tải được dữ liệu mẫu.','bot'); }
+    const h=await(await fetch('/samples/invoice_hard.txt')).text();
+    const s=await(await fetch('/samples/invoice_soft.txt')).text();
+    setSlot('hard',null,h,'hóa đơn (mẫu)');setSlot('soft',null,s,'hóa đơn (mẫu)');
+    bubble('Đã nạp một cặp hóa đơn mẫu. Bấm **“Đối chiếu 2 bản”** để tôi kiểm tra.','bot');
+  }catch{bubble('Không tải được dữ liệu mẫu.','bot');}
 };
 
-/* ----- đối chiếu ----- */
+/* ---- quét mã tự tra ---- */
+document.getElementById('fScan').onchange=e=>{const f=e.target.files[0];if(f)scanAndMatch(f);e.target.value='';};
+async function scanAndMatch(file){
+  bubble('Tôi vừa quét một bản cứng, nhờ hệ thống tự tra bản mềm.','user');
+  const t=typing();const fd=new FormData();fd.append('hard_file',file);
+  try{
+    const res=await fetch('/api/scan',{method:'POST',body:fd});const data=await res.json();t.remove();
+    if(!res.ok){let m=data.error||'Có lỗi xảy ra.';if(data.detected_key)m+=`\n\nMã đọc được: **${data.detected_key}**.`;bubble(m,'bot');return;}
+    const via=data.key_source==='qr'?'mã QR':'số chứng từ (OCR)';
+    bubble(`Đã đọc ${via}: **${data.detected_key}** — tìm thấy bản mềm tương ứng trong hệ thống. Đang đối chiếu…`,'bot');
+    renderResult(data.reconcile,data.hard_meta);
+  }catch(e){t.remove();bubble('Lỗi: '+e.message,'bot');}
+}
+
+/* ---- đối chiếu 2 bản ---- */
 document.getElementById('matchBtn').onclick=runMatch;
 async function runMatch(){
-  if(!(S.hard && S.soft)) return;
-  bubble('Mình gửi 2 bản để bạn đối chiếu giúp.','user');
-  const t=typing();
-  const engTxt = document.getElementById('eng').textContent;
-  if((S.hard.file || S.soft.file)) t.querySelector('.b').innerHTML =
-    '<span></span><span></span><span></span>';
-  const fd=new FormData();
-  if(S.hard.file) fd.append('hard_file', S.hard.file); else fd.append('hard_text', S.hard.text);
-  if(S.soft.file) fd.append('soft_file', S.soft.file); else fd.append('soft_text', S.soft.text);
+  if(!(S.hard&&S.soft))return;
+  bubble('Đối chiếu giúp tôi 2 bản này.','user');
+  const t=typing();const fd=new FormData();
+  if(S.hard.file)fd.append('hard_file',S.hard.file);else fd.append('hard_text',S.hard.text);
+  if(S.soft.file)fd.append('soft_file',S.soft.file);else fd.append('soft_text',S.soft.text);
   try{
-    const res=await fetch('/api/ingest',{method:'POST',body:fd});
-    const data=await res.json();
-    t.remove();
-    if(!res.ok){ bubble('⚠ '+(data.error||'Có lỗi xảy ra.'),'bot'); return; }
-    S.reconciled=true;
-    renderResult(data.reconcile, data.hard_meta);
-  }catch(e){ t.remove(); bubble('⚠ '+e.message,'bot'); }
+    const res=await fetch('/api/ingest',{method:'POST',body:fd});const data=await res.json();t.remove();
+    if(!res.ok){bubble(data.error||'Có lỗi xảy ra.','bot');return;}
+    renderResult(data.reconcile,data.hard_meta);
+  }catch(e){t.remove();bubble('Lỗi: '+e.message,'bot');}
 }
 
-function renderResult(r, meta){
-  const ok = r.verdict==='KHỚP';
-  // thu thập điểm lệch sang ngôn ngữ đời thường
+function renderResult(r,meta){
+  const ok=r.verdict==='KHỚP';
   const diffs=[];
   r.fields.forEach(f=>{
-    if(f.status==='mismatch') diffs.push({ic:'❗',lbl:f.label,
-      val:`bản cứng: <span class="h">${esc(f.hard)}</span> &nbsp;·&nbsp; bản mềm: <span class="s">${esc(f.soft)}</span>`});
-    else if(f.status==='missing') diffs.push({ic:'⚠️',lbl:f.label,val:'một bản có, một bản thiếu'});
+    if(f.status==='mismatch')diffs.push({miss:0,lbl:f.label,val:`bản cứng: <span class="h">${esc(f.hard)}</span> &nbsp; bản mềm: <span class="s">${esc(f.soft)}</span>`});
+    else if(f.status==='missing')diffs.push({miss:1,lbl:f.label,val:'một bản có, một bản thiếu'});
   });
-  r.line_items.forEach(it=>{
-    const h=it.hard||{}, s=it.soft||{}, nm=esc(h.description||s.description||'dòng hàng');
-    if(it.status==='mismatch') diffs.push({ic:'❗',lbl:'Hàng: '+nm,
-      val:`SL/ĐG/Thành tiền — cứng: <span class="h">${fmtNum(h.quantity)}/${fmtNum(h.unit_price)}/${fmtNum(h.amount)}</span> · mềm: <span class="s">${fmtNum(s.quantity)}/${fmtNum(s.unit_price)}/${fmtNum(s.amount)}</span>`});
-    else if(it.status==='missing') diffs.push({ic:'⚠️',lbl:'Hàng: '+nm,val:'chỉ xuất hiện ở một bản'});
+  r.line_items.forEach(it=>{const h=it.hard||{},s=it.soft||{},nm=esc(h.description||s.description||'dòng hàng');
+    if(it.status==='mismatch')diffs.push({miss:0,lbl:'Hàng: '+nm,val:`SL/ĐG/Thành tiền — cứng: <span class="h">${fmtNum(h.quantity)}/${fmtNum(h.unit_price)}/${fmtNum(h.amount)}</span> · mềm: <span class="s">${fmtNum(s.quantity)}/${fmtNum(s.unit_price)}/${fmtNum(s.amount)}</span>`});
+    else if(it.status==='missing')diffs.push({miss:1,lbl:'Hàng: '+nm,val:'chỉ có ở một bản'});
   });
+  const headline=ok?'Hai bản khớp nhau.':`Tìm thấy ${diffs.length} điểm cần kiểm tra.`;
+  const sub=`Độ khớp ${r.match_score}%`+(meta&&meta.source==='ocr'?` · đọc từ ảnh (OCR ${Math.round((meta.ocr_confidence||0)*100)}%)`:'');
+  const body=ok?`<div class="allgood">${ICON.ok} Tất cả trường quan trọng đều trùng khớp.</div>`
+    :diffs.map(d=>`<div class="diff"><span class="k ${d.miss?'miss':''}">${ICON.dot}</span><div><div class="lbl">${esc(d.lbl)}</div><div class="val">${d.val}</div></div></div>`).join('');
+  const review=(r.needs_review&&r.needs_review.length)?`<div class="val" style="margin-top:10px;color:var(--warn)">Vài trường độ tin cậy thấp, nên kiểm tra tay: ${esc(r.needs_review.join(', '))}</div>`:'';
 
-  const n=diffs.length;
-  const headline = ok
-    ? 'Tuyệt vời! Hai bản khớp nhau.'
-    : `Tôi tìm thấy ${n} điểm cần bạn kiểm tra.`;
-  const sub = `Độ khớp ${r.match_score}%` + (meta && meta.source==='ocr'
-    ? ` · đọc từ ảnh (OCR ${Math.round((meta.ocr_confidence||0)*100)}%)` : '');
-
-  const row=document.createElement('div'); row.className='msg bot';
-  let diffHtml = ok
-    ? '<div class="allgood">✅ Tất cả các trường quan trọng đều trùng khớp.</div>'
-    : diffs.map(d=>`<div class="diff"><div class="k">${d.ic}</div><div><div class="lbl">${esc(d.lbl)}</div><div class="val">${d.val}</div></div></div>`).join('');
-
-  const detail = buildDetailTable(r);
-  const reviewNote = (r.needs_review&&r.needs_review.length)
-    ? `<div class="val" style="margin-top:10px;color:var(--warn)">⚠️ Vài trường độ tin cậy thấp, nên kiểm tra tay: ${esc(r.needs_review.join(', '))}</div>` : '';
-
-  row.innerHTML = `<div class="mava">📋</div>
-    <div class="card">
-      <div class="top ${ok?'ok':'bad'}">
-        <div class="ic">${ok?'✅':'⚠️'}</div>
-        <div><div class="t">${headline}</div><div class="s">${sub}</div></div>
-      </div>
-      <div class="body">
-        ${diffHtml}
-        ${reviewNote}
-        <button class="toggle">📊 Xem bảng chi tiết</button>
-        <div class="detail">${detail}</div>
-      </div>
-    </div>`;
-  const tog=row.querySelector('.toggle'), det=row.querySelector('.detail');
-  tog.onclick=()=>{det.classList.toggle('open');
-    tog.textContent = det.classList.contains('open')?'▲ Thu gọn bảng':'📊 Xem bảng chi tiết';};
-  M.appendChild(row); scroll();
-
-  bubble(ok ? 'Bạn có thể hỏi thêm bất cứ điều gì về chứng từ này nhé.'
-            : 'Bạn muốn tôi giải thích kỹ điểm nào không? Cứ hỏi tôi.','bot');
+  const row=document.createElement('div');row.className='msg bot';
+  row.innerHTML=`<div class="av">${ICON.bot}</div><div class="card">
+    <div class="top ${ok?'ok':'bad'}"><span style="color:var(--${ok?'ok':'bad'})">${ok?ICON.ok:ICON.bad}</span>
+      <div><div class="t">${headline}</div><div class="s">${sub}</div></div></div>
+    <div class="body">${body}${review}
+      <button class="toggle">Xem bảng chi tiết</button>
+      <div class="detail">${detailTable(r)}</div></div></div>`;
+  const tg=row.querySelector('.toggle'),dt=row.querySelector('.detail');
+  tg.onclick=()=>{dt.classList.toggle('open');tg.textContent=dt.classList.contains('open')?'Thu gọn':'Xem bảng chi tiết';};
+  M.appendChild(row);scroll();
+  bubble(ok?'Bạn có thể hỏi thêm về chứng từ này hoặc bất kỳ chứng từ nào trong hệ thống.'
+          :'Cần tôi giải thích kỹ điểm nào không? Hoặc hỏi về chứng từ khác trong hệ thống.','bot');
 }
-
-function buildDetailTable(r){
+function detailTable(r){
   let h=`<table><thead><tr><th>Trường</th><th>Bản cứng</th><th>Bản mềm</th><th></th></tr></thead><tbody>`;
   r.fields.forEach(f=>{h+=`<tr><td>${esc(f.label)}</td><td>${esc(f.hard)}</td><td>${esc(f.soft)}</td><td><span class="pill ${f.status}">${f.status}</span></td></tr>`;});
   h+=`</tbody></table>`;
-  if(r.line_items.length){
-    h+=`<table style="margin-top:8px"><thead><tr><th>Mô tả</th><th>SL c/m</th><th>ĐG c/m</th><th>TT c/m</th><th></th></tr></thead><tbody>`;
-    r.line_items.forEach(it=>{const a=it.hard||{},b=it.soft||{};
-      h+=`<tr><td>${esc(a.description||b.description||'')}</td><td>${fmtNum(a.quantity)}/${fmtNum(b.quantity)}</td><td>${fmtNum(a.unit_price)}/${fmtNum(b.unit_price)}</td><td>${fmtNum(a.amount)}/${fmtNum(b.amount)}</td><td><span class="pill ${it.status}">${it.status}</span></td></tr>`;});
-    h+=`</tbody></table>`;
-  }
+  if(r.line_items.length){h+=`<table style="margin-top:10px"><thead><tr><th>Mô tả</th><th>SL c/m</th><th>ĐG c/m</th><th>TT c/m</th><th></th></tr></thead><tbody>`;
+    r.line_items.forEach(it=>{const a=it.hard||{},b=it.soft||{};h+=`<tr><td>${esc(a.description||b.description||'')}</td><td>${fmtNum(a.quantity)}/${fmtNum(b.quantity)}</td><td>${fmtNum(a.unit_price)}/${fmtNum(b.unit_price)}</td><td>${fmtNum(a.amount)}/${fmtNum(b.amount)}</td><td><span class="pill ${it.status}">${it.status}</span></td></tr>`;});
+    h+=`</tbody></table>`;}
   return h;
 }
 
-/* ----- hỏi đáp ----- */
+/* ---- hỏi đáp toàn hệ thống (luôn sẵn sàng) ---- */
 const q=document.getElementById('q');
 q.addEventListener('input',()=>{q.style.height='auto';q.style.height=Math.min(q.scrollHeight,120)+'px';});
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}});
 document.getElementById('sendBtn').onclick=sendChat;
-
 async function sendChat(){
-  const text=q.value.trim(); if(!text) return;
-  bubble(text,'user'); q.value=''; q.style.height='auto';
-  if(!S.reconciled){
-    bubble('Mình cần 2 bản chứng từ trước đã nhé 🙂 Hãy đính kèm **bản cứng** và **bản mềm** rồi bấm **“Đối chiếu 2 bản”**, sau đó mình trả lời câu hỏi của bạn.','bot');
-    return;
-  }
-  const t=typing();
-  const fd=new FormData(); fd.append('question',text);
+  const text=q.value.trim();if(!text)return;
+  bubble(text,'user');q.value='';q.style.height='auto';
+  const t=typing();const fd=new FormData();fd.append('question',text);
   try{
-    const res=await fetch('/api/chat',{method:'POST',body:fd});
-    const data=await res.json(); t.remove();
-    if(!res.ok){ bubble('⚠ '+(data.error||'Lỗi'),'bot'); return; }
-    let src=(data.sources||[]).map(s=>s.source).filter((v,i,a)=>a.indexOf(v)===i).join(', ');
+    const res=await fetch('/api/ask',{method:'POST',body:fd});const data=await res.json();t.remove();
+    if(!res.ok){bubble(data.error||'Lỗi','bot');return;}
     const row=bubble(data.answer,'bot');
-    if(src) row.querySelector('.b').innerHTML += `<div class="val" style="margin-top:7px;font-size:11px;color:var(--mut)">📎 Nguồn: ${esc(src)}</div>`;
-  }catch(e){ t.remove(); bubble('⚠ '+e.message,'bot'); }
+    const src=(data.sources||[]).map(s=>s.source).filter((v,i,a)=>a.indexOf(v)===i);
+    if(src.length)row.querySelector('.b').innerHTML+=`<div class="src">${ICON.dot} Nguồn: ${esc(src.join(', '))}</div>`;
+  }catch(e){t.remove();bubble('Lỗi: '+e.message,'bot');}
 }
 
 greet();
 
-/* auto-demo cho chụp màn hình: /?demo=1 (luồng scan QR tự tra) */
+/* auto-demo: /?demo=1 */
 if(location.search.includes('demo=1')){
   window.addEventListener('load',()=>setTimeout(async()=>{
-    const blob=await (await fetch('/samples/generated/01_commercial_invoice_hard.png')).blob();
+    q.value='Chứng từ nào dùng điều kiện CIF?';await sendChat();
+    q.value='Tổng tiền của INV-2024-0912 là bao nhiêu?';await sendChat();
+    const blob=await(await fetch('/samples/generated/01_commercial_invoice_hard.png')).blob();
     await scanAndMatch(new File([blob],'01_commercial_invoice_hard.png',{type:'image/png'}));
-    q.value='Tổng tiền hai bản có khớp không?'; await sendChat();
   },300));
 }
 </script>
