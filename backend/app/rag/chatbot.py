@@ -56,10 +56,9 @@ class Chatbot:
             except Exception as e:
                 print(f"[chat] LLM lỗi ({e}); fallback extractive.")
 
-        # Fallback extractive
+        # Fallback extractive (khi chưa bật LLM): trả đoạn liên quan nhất, tự nhiên hơn.
         top = hits[0]
-        answer = (f"(Chế độ không-LLM — trích đoạn khớp nhất từ {top['source']})\n"
-                  f"{top['text']}")
+        answer = f"Theo {top['source']}, tôi thấy thông tin liên quan:\n{top['text']}"
         return {"answer": answer, "sources": sources}
 
 

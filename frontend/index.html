@@ -3,214 +3,315 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>DocMatch — Đối chiếu chứng từ XNK</title>
+<title>Trợ lý đối chiếu chứng từ</title>
 <style>
-  :root { --bg:#0f172a; --card:#1e293b; --mut:#94a3b8; --line:#334155;
-          --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; --accent:#38bdf8; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg);
-         color:#e2e8f0; line-height:1.5; }
-  header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex;
-           align-items:center; gap:12px; }
-  header h1 { font-size:18px; margin:0; }
-  header .badge { font-size:12px; color:var(--mut); border:1px solid var(--line);
-                  padding:2px 8px; border-radius:999px; }
-  main { max-width:1100px; margin:0 auto; padding:24px; }
-  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
-  .card h2 { font-size:14px; margin:0 0 10px; color:var(--accent); }
-  textarea { width:100%; min-height:150px; background:#0b1220; color:#e2e8f0;
-             border:1px solid var(--line); border-radius:8px; padding:10px; font-family:ui-monospace,monospace; font-size:13px; resize:vertical; }
-  input[type=file] { font-size:12px; color:var(--mut); margin-top:8px; width:100%; }
-  button { background:var(--accent); color:#06283d; border:none; border-radius:8px;
-           padding:10px 18px; font-weight:600; cursor:pointer; font-size:14px; }
-  button:disabled { opacity:.5; cursor:default; }
-  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--line); }
-  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
-  .verdict { font-size:16px; font-weight:700; padding:10px 14px; border-radius:8px; display:inline-block; }
-  .verdict.ok { background:rgba(34,197,94,.15); color:var(--ok); }
-  .verdict.bad { background:rgba(239,68,68,.15); color:var(--bad); }
-  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:12px; }
-  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:var(--mut); font-weight:600; }
-  .st { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; white-space:nowrap; }
-  .st.match { background:rgba(34,197,94,.15); color:var(--ok); }
-  .st.mismatch { background:rgba(239,68,68,.15); color:var(--bad); }
-  .st.missing { background:rgba(245,158,11,.15); color:var(--warn); }
-  .muted { color:var(--mut); font-size:12px; }
-  .chat { height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:4px; }
-  .msg { padding:8px 12px; border-radius:10px; max-width:85%; font-size:13px; white-space:pre-wrap; }
-  .msg.user { background:var(--accent); color:#06283d; align-self:flex-end; }
-  .msg.bot { background:#0b1220; border:1px solid var(--line); align-self:flex-start; }
-  .msg .src { display:block; margin-top:6px; color:var(--mut); font-size:11px; }
-  .hide { display:none; }
-  .bar { height:8px; border-radius:999px; background:#0b1220; overflow:hidden; margin-top:6px; }
-  .bar > i { display:block; height:100%; background:linear-gradient(90deg,var(--bad),var(--warn),var(--ok)); }
+  :root{
+    --bg:#eef2f7; --panel:#ffffff; --ink:#1f2937; --mut:#6b7280;
+    --accent:#2563eb; --accent-ink:#ffffff; --line:#e5e7eb;
+    --ok:#16a34a; --okbg:#dcfce7; --bad:#dc2626; --badbg:#fee2e2;
+    --warn:#d97706; --warnbg:#fef3c7; --bot:#f1f5f9;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{font-family:system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);
+       display:flex;flex-direction:column;height:100vh;}
+
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 18px;
+         display:flex;align-items:center;gap:12px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .ava{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#06b6d4);
+       display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+  header h1{font-size:16px;margin:0;}
+  header .sub{font-size:12px;color:var(--mut);margin-top:2px;}
+  header .status{margin-left:auto;font-size:11px;color:var(--mut);display:flex;align-items:center;gap:5px;}
+  header .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);}
+
+  .chat{flex:1;overflow-y:auto;padding:22px 16px;}
+  .wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:16px;}
+
+  .msg{display:flex;gap:10px;align-items:flex-end;}
+  .msg .b{max-width:78%;padding:12px 15px;border-radius:18px;font-size:14.5px;line-height:1.55;
+          white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px 2px rgba(0,0,0,.05);}
+  .msg.bot .b{background:var(--panel);border-bottom-left-radius:5px;}
+  .msg.user{flex-direction:row-reverse;}
+  .msg.user .b{background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:5px;}
+  .msg .mava{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;
+             justify-content:center;font-size:16px;background:#e0e7ff;}
+  .msg.user .mava{background:#dbeafe;}
+  .msg .b b{font-weight:650;}
+
+  /* Thẻ kết quả thân thiện */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0;
+        overflow:hidden;max-width:78%;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+  .card .top{padding:14px 16px;display:flex;align-items:center;gap:12px;}
+  .card .top.ok{background:var(--okbg);} .card .top.bad{background:var(--badbg);}
+  .card .top .ic{font-size:26px;}
+  .card .top .t{font-weight:700;font-size:15px;}
+  .card .top .s{font-size:12px;color:var(--mut);margin-top:2px;}
+  .card .body{padding:12px 16px;}
+  .diff{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+  .diff:last-child{border-bottom:none;}
+  .diff .k{font-size:16px;line-height:1.2;}
+  .diff .lbl{font-weight:600;}
+  .diff .val{color:var(--mut);font-size:12.5px;margin-top:2px;}
+  .diff .val .h{color:var(--bad);} .diff .val .s{color:#1d4ed8;}
+  .allgood{color:var(--ok);font-size:14px;padding:4px 0;}
+  .toggle{margin-top:10px;background:none;border:none;color:var(--accent);font-size:13px;
+          cursor:pointer;padding:6px 0;font-weight:600;}
+  .detail{display:none;margin-top:8px;border-top:1px solid var(--line);padding-top:10px;}
+  .detail.open{display:block;}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{color:var(--mut);font-weight:600;}
+  .pill{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap;}
+  .pill.match{background:var(--okbg);color:var(--ok);}
+  .pill.mismatch{background:var(--badbg);color:var(--bad);}
+  .pill.missing{background:var(--warnbg);color:var(--warn);}
+
+  /* typing */
+  .typing .b{display:flex;gap:4px;padding:14px 16px;}
+  .typing span{width:7px;height:7px;border-radius:50%;background:#cbd5e1;animation:bl 1.2s infinite;}
+  .typing span:nth-child(2){animation-delay:.2s;} .typing span:nth-child(3){animation-delay:.4s;}
+  @keyframes bl{0%,60%,100%{opacity:.3;transform:translateY(0);}30%{opacity:1;transform:translateY(-4px);}}
+
+  /* composer */
+  .composer{background:var(--panel);border-top:1px solid var(--line);padding:12px 16px;}
+  .cwrap{max-width:780px;margin:0 auto;}
+  .slots{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;}
+  .slot{display:inline-flex;align-items:center;gap:7px;border:1.5px dashed #cbd5e1;border-radius:12px;
+        padding:8px 12px;font-size:13px;color:var(--mut);cursor:pointer;background:#f8fafc;transition:.15s;}
+  .slot:hover{border-color:var(--accent);color:var(--accent);}
+  .slot.filled{border-style:solid;border-color:var(--ok);background:var(--okbg);color:#166534;}
+  .slot .x{margin-left:3px;font-weight:700;opacity:.6;}
+  .slot .x:hover{opacity:1;}
+  .ghost{background:none;border:1px solid var(--line);border-radius:12px;padding:8px 12px;
+         font-size:13px;color:var(--mut);cursor:pointer;}
+  .ghost:hover{color:var(--accent);border-color:var(--accent);}
+  .inrow{display:flex;gap:10px;align-items:flex-end;}
+  textarea#q{flex:1;resize:none;border:1px solid var(--line);border-radius:14px;padding:11px 14px;
+             font-size:14.5px;font-family:inherit;max-height:120px;min-height:46px;line-height:1.4;}
+  textarea#q:focus{outline:none;border-color:var(--accent);}
+  .send{background:var(--accent);color:#fff;border:none;border-radius:50%;width:46px;height:46px;
+        font-size:18px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  .send:disabled{opacity:.45;cursor:default;}
+  .cta{width:100%;margin-top:9px;background:var(--accent);color:#fff;border:none;border-radius:12px;
+       padding:11px;font-size:14px;font-weight:600;cursor:pointer;}
+  .cta:disabled{opacity:.45;cursor:default;}
+  .hint{font-size:11px;color:var(--mut);margin-top:7px;text-align:center;}
 </style>
 </head>
 <body>
 <header>
-  <h1>📄 DocMatch</h1>
-  <span class="badge">OCR + Đối chiếu + Hỏi đáp chứng từ XNK</span>
-  <span class="badge" id="engineBadge">…</span>
+  <div class="ava">📋</div>
+  <div>
+    <h1>Trợ lý đối chiếu chứng từ</h1>
+    <div class="sub">Gửi bản cứng (scan) & bản mềm — tôi kiểm tra giúp bạn</div>
+  </div>
+  <div class="status"><span class="dot"></span><span id="eng">…</span></div>
 </header>
 
-<main>
-  <section class="grid2">
-    <div class="card">
-      <h2>① Bản cứng (scan / ảnh)</h2>
-      <textarea id="hardText" placeholder="Dán nội dung OCR bản cứng, hoặc chọn ảnh bên dưới…"></textarea>
-      <input type="file" id="hardFile" accept="image/*,.pdf,.txt,.json,.csv" />
-    </div>
-    <div class="card">
-      <h2>② Bản mềm (file gốc)</h2>
-      <textarea id="softText" placeholder="Dán nội dung bản mềm, hoặc chọn file bên dưới…"></textarea>
-      <input type="file" id="softFile" accept="image/*,.pdf,.txt,.json,.csv" />
-    </div>
-  </section>
+<div class="chat"><div class="wrap" id="messages"></div></div>
 
-  <div class="row">
-    <button id="runBtn" onclick="runReconcile()">Đối chiếu</button>
-    <button class="ghost" onclick="loadSample()">Nạp dữ liệu mẫu</button>
-    <span class="muted" id="status"></span>
+<div class="composer"><div class="cwrap">
+  <div class="slots">
+    <label class="slot" id="slotHard">📎 Bản cứng (scan)
+      <input type="file" id="fHard" accept="image/*,.pdf,.txt,.json,.csv" hidden>
+    </label>
+    <label class="slot" id="slotSoft">📄 Bản mềm (file gốc)
+      <input type="file" id="fSoft" accept="image/*,.pdf,.txt,.json,.csv" hidden>
+    </label>
+    <button class="ghost" id="sampleBtn">✨ Dùng dữ liệu mẫu</button>
   </div>
-
-  <section id="resultCard" class="card hide" style="margin-top:20px;">
-    <h2>Kết quả đối chiếu</h2>
-    <div id="verdict"></div>
-    <div class="bar"><i id="scoreBar" style="width:0%"></i></div>
-    <div class="muted" id="scoreText" style="margin-top:6px;"></div>
-
-    <table>
-      <thead><tr><th>Trường</th><th>Bản cứng</th><th>Bản mềm</th><th>Trạng thái</th></tr></thead>
-      <tbody id="fieldRows"></tbody>
-    </table>
-
-    <h2 style="margin-top:20px;">Dòng hàng</h2>
-    <table>
-      <thead><tr><th>Mô tả</th><th>SL (cứng/mềm)</th><th>Đơn giá (cứng/mềm)</th><th>Thành tiền (cứng/mềm)</th><th>Trạng thái</th></tr></thead>
-      <tbody id="lineRows"></tbody>
-    </table>
-    <div id="reviewNote" class="muted" style="margin-top:12px;"></div>
-  </section>
-
-  <section id="chatCard" class="card hide" style="margin-top:20px;">
-    <h2>③ Hỏi đáp (chatbot)</h2>
-    <div class="chat" id="chat"></div>
-    <div class="row">
-      <input id="q" style="flex:1; min-width:200px; background:#0b1220; color:#e2e8f0;
-             border:1px solid var(--line); border-radius:8px; padding:10px;"
-             placeholder="VD: Tổng tiền 2 bản có khớp không? Số invoice là gì?"
-             onkeydown="if(event.key==='Enter')sendChat()" />
-      <button onclick="sendChat()">Gửi</button>
-    </div>
-  </section>
-</main>
+  <button class="cta" id="matchBtn" disabled>Đối chiếu 2 bản</button>
+  <div class="inrow" style="margin-top:9px;">
+    <textarea id="q" rows="1" placeholder="Hỏi tôi về chứng từ… (vd: Tổng tiền có khớp không?)"></textarea>
+    <button class="send" id="sendBtn">➤</button>
+  </div>
+  <div class="hint">Mẹo: đính kèm ảnh scan ở ô “Bản cứng” và file gốc ở ô “Bản mềm”, rồi bấm “Đối chiếu 2 bản”.</div>
+</div></div>
 
 <script>
-async function health() {
-  try {
-    const r = await (await fetch('/api/health')).json();
-    document.getElementById('engineBadge').textContent =
-      `OCR: ${r.ocr_engine} · LLM: ${r.llm_provider}`;
-  } catch {}
+const S = { hard:null, soft:null, reconciled:false };
+const M = document.getElementById('messages');
+
+fetch('/api/health').then(r=>r.json()).then(d=>{
+  document.getElementById('eng').textContent = `OCR: ${d.ocr_engine}`;
+}).catch(()=>{});
+
+function esc(s){return (s==null?'':String(s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function md(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');}
+function fmtNum(x){const n=Number(x);return isNaN(n)?esc(x):n.toLocaleString('vi-VN');}
+function scroll(){const c=document.querySelector('.chat');c.scrollTop=c.scrollHeight;}
+
+function bubble(text, who){
+  const row=document.createElement('div'); row.className='msg '+who;
+  row.innerHTML=`<div class="mava">${who==='bot'?'📋':'🧑'}</div><div class="b">${md(text)}</div>`;
+  M.appendChild(row); scroll(); return row;
 }
-health();
-
-function esc(s){ return (s==null?'':String(s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
-
-async function runReconcile() {
-  const fd = new FormData();
-  fd.append('hard_text', document.getElementById('hardText').value);
-  fd.append('soft_text', document.getElementById('softText').value);
-  const hf = document.getElementById('hardFile').files[0];
-  const sf = document.getElementById('softFile').files[0];
-  if (hf) fd.append('hard_file', hf);
-  if (sf) fd.append('soft_file', sf);
-
-  const status = document.getElementById('status');
-  status.textContent = 'Đang OCR & đối chiếu…';
-  document.getElementById('runBtn').disabled = true;
-  try {
-    const res = await fetch('/api/ingest', { method:'POST', body:fd });
-    const data = await res.json();
-    if (!res.ok) { status.textContent = '⚠ ' + (data.error||'Lỗi'); return; }
-    render(data);
-    status.textContent = 'Xong.';
-  } catch(e) { status.textContent = '⚠ ' + e.message; }
-  finally { document.getElementById('runBtn').disabled = false; }
+function typing(){
+  const row=document.createElement('div'); row.className='msg bot typing';
+  row.innerHTML=`<div class="mava">📋</div><div class="b"><span></span><span></span><span></span></div>`;
+  M.appendChild(row); scroll(); return row;
 }
 
-function render(data) {
-  const r = data.reconcile;
-  document.getElementById('resultCard').classList.remove('hide');
-  document.getElementById('chatCard').classList.remove('hide');
-
-  const v = document.getElementById('verdict');
-  const ok = r.verdict === 'KHỚP';
-  v.innerHTML = `<span class="verdict ${ok?'ok':'bad'}">${ok?'✓ ':'✗ '}${r.verdict}</span>`;
-  document.getElementById('scoreBar').style.width = r.match_score + '%';
-  const s = r.summary;
-  document.getElementById('scoreText').textContent =
-    `Điểm khớp ${r.match_score}% · Field: ${s.field_match} khớp / ${s.field_mismatch} lệch / ${s.field_missing} thiếu`
-    + ` · Dòng hàng: ${s.line_match} khớp / ${s.line_mismatch} lệch / ${s.line_missing} thiếu`;
-
-  const fr = document.getElementById('fieldRows');
-  fr.innerHTML = r.fields.map(f =>
-    `<tr><td>${esc(f.label)}</td><td>${esc(f.hard)}</td><td>${esc(f.soft)}</td>
-     <td><span class="st ${f.status}">${f.status}</span></td></tr>`).join('');
-
-  const lr = document.getElementById('lineRows');
-  lr.innerHTML = r.line_items.length ? r.line_items.map(it => {
-    const h = it.hard||{}, so = it.soft||{};
-    const desc = (h.description||so.description||'');
-    return `<tr><td>${esc(desc)}</td>
-      <td>${esc(fmt(h.quantity))} / ${esc(fmt(so.quantity))}</td>
-      <td>${esc(fmt(h.unit_price))} / ${esc(fmt(so.unit_price))}</td>
-      <td>${esc(fmt(h.amount))} / ${esc(fmt(so.amount))}</td>
-      <td><span class="st ${it.status}">${it.status}</span></td></tr>`;
-  }).join('') : '<tr><td colspan="5" class="muted">Không trích được dòng hàng.</td></tr>';
-
-  const rn = document.getElementById('reviewNote');
-  rn.textContent = r.needs_review.length
-    ? '⚠ Cần người review (độ tin cậy thấp / thiếu): ' + r.needs_review.join(', ')
-    : '';
-}
-function fmt(x){ return x==null?'–':x; }
-
-async function sendChat() {
-  const q = document.getElementById('q');
-  const text = q.value.trim();
-  if (!text) return;
-  addMsg(text, 'user');
-  q.value = '';
-  const fd = new FormData(); fd.append('question', text);
-  try {
-    const res = await fetch('/api/chat', { method:'POST', body:fd });
-    const data = await res.json();
-    if (!res.ok) { addMsg('⚠ ' + (data.error||'Lỗi'), 'bot'); return; }
-    let src = (data.sources||[]).map(s => `${s.source}`).filter((v,i,a)=>a.indexOf(v)===i).join(', ');
-    addMsg(data.answer + (src ? '' : ''), 'bot', src);
-  } catch(e) { addMsg('⚠ ' + e.message, 'bot'); }
-}
-function addMsg(text, who, src) {
-  const c = document.getElementById('chat');
-  const d = document.createElement('div');
-  d.className = 'msg ' + who;
-  d.innerHTML = esc(text) + (src ? `<span class="src">Nguồn: ${esc(src)}</span>` : '');
-  c.appendChild(d); c.scrollTop = c.scrollHeight;
+function greet(){
+  bubble('Xin chào 👋 Tôi là trợ lý đối chiếu chứng từ.\n\nHãy đính kèm **bản cứng** (ảnh/scan) và **bản mềm** (file gốc) bên dưới, rồi bấm **“Đối chiếu 2 bản”**. Tôi sẽ kiểm tra xem nội dung có khớp nhau không và chỉ ra điểm lệch (nếu có).\n\nChưa có chứng từ? Bấm **“Dùng dữ liệu mẫu”** để thử ngay.','bot');
 }
 
-async function loadSample() {
-  try {
-    const h = await (await fetch('/samples/invoice_hard.txt')).text();
-    const s = await (await fetch('/samples/invoice_soft.txt')).text();
-    document.getElementById('hardText').value = h;
-    document.getElementById('softText').value = s;
-    document.getElementById('status').textContent = 'Đã nạp mẫu — bấm Đối chiếu.';
-  } catch {
-    document.getElementById('status').textContent = 'Không tải được mẫu (xem thư mục samples/).';
+/* ----- đính kèm ----- */
+function refreshSlots(){
+  const sh=document.getElementById('slotHard'), ss=document.getElementById('slotSoft');
+  sh.classList.toggle('filled', !!S.hard);
+  ss.classList.toggle('filled', !!S.soft);
+  sh.firstChild.textContent = S.hard ? `✓ Bản cứng: ${S.hard.name} ` : '📎 Bản cứng (scan) ';
+  ss.firstChild.textContent = S.soft ? `✓ Bản mềm: ${S.soft.name} ` : '📄 Bản mềm (file gốc) ';
+  // nút xoá
+  [['slotHard','hard'],['slotSoft','soft']].forEach(([id,k])=>{
+    const el=document.getElementById(id); let x=el.querySelector('.x');
+    if(S[k] && !x){ x=document.createElement('span'); x.className='x'; x.textContent='✕';
+      x.onclick=(e)=>{e.preventDefault();e.stopPropagation();S[k]=null;refreshSlots();};
+      el.appendChild(x);
+    } else if(!S[k] && x){ x.remove(); }
+  });
+  document.getElementById('matchBtn').disabled = !(S.hard && S.soft);
+}
+function setSlot(k, file, text, name){ S[k] = {file, text, name}; refreshSlots(); }
+
+document.getElementById('fHard').onchange=e=>{const f=e.target.files[0]; if(f) setSlot('hard', f, null, f.name);};
+document.getElementById('fSoft').onchange=e=>{const f=e.target.files[0]; if(f) setSlot('soft', f, null, f.name);};
+
+document.getElementById('sampleBtn').onclick=async()=>{
+  try{
+    const h=await (await fetch('/samples/invoice_hard.txt')).text();
+    const s=await (await fetch('/samples/invoice_soft.txt')).text();
+    setSlot('hard', null, h, 'hóa đơn (mẫu)');
+    setSlot('soft', null, s, 'hóa đơn (mẫu)');
+    bubble('Đã nạp một cặp hóa đơn mẫu. Bấm **“Đối chiếu 2 bản”** để tôi kiểm tra nhé!','bot');
+  }catch{ bubble('Xin lỗi, không tải được dữ liệu mẫu.','bot'); }
+};
+
+/* ----- đối chiếu ----- */
+document.getElementById('matchBtn').onclick=runMatch;
+async function runMatch(){
+  if(!(S.hard && S.soft)) return;
+  bubble('Mình gửi 2 bản để bạn đối chiếu giúp.','user');
+  const t=typing();
+  const engTxt = document.getElementById('eng').textContent;
+  if((S.hard.file || S.soft.file)) t.querySelector('.b').innerHTML =
+    '<span></span><span></span><span></span>';
+  const fd=new FormData();
+  if(S.hard.file) fd.append('hard_file', S.hard.file); else fd.append('hard_text', S.hard.text);
+  if(S.soft.file) fd.append('soft_file', S.soft.file); else fd.append('soft_text', S.soft.text);
+  try{
+    const res=await fetch('/api/ingest',{method:'POST',body:fd});
+    const data=await res.json();
+    t.remove();
+    if(!res.ok){ bubble('⚠ '+(data.error||'Có lỗi xảy ra.'),'bot'); return; }
+    S.reconciled=true;
+    renderResult(data.reconcile, data.hard_meta);
+  }catch(e){ t.remove(); bubble('⚠ '+e.message,'bot'); }
+}
+
+function renderResult(r, meta){
+  const ok = r.verdict==='KHỚP';
+  // thu thập điểm lệch sang ngôn ngữ đời thường
+  const diffs=[];
+  r.fields.forEach(f=>{
+    if(f.status==='mismatch') diffs.push({ic:'❗',lbl:f.label,
+      val:`bản cứng: <span class="h">${esc(f.hard)}</span> &nbsp;·&nbsp; bản mềm: <span class="s">${esc(f.soft)}</span>`});
+    else if(f.status==='missing') diffs.push({ic:'⚠️',lbl:f.label,val:'một bản có, một bản thiếu'});
+  });
+  r.line_items.forEach(it=>{
+    const h=it.hard||{}, s=it.soft||{}, nm=esc(h.description||s.description||'dòng hàng');
+    if(it.status==='mismatch') diffs.push({ic:'❗',lbl:'Hàng: '+nm,
+      val:`SL/ĐG/Thành tiền — cứng: <span class="h">${fmtNum(h.quantity)}/${fmtNum(h.unit_price)}/${fmtNum(h.amount)}</span> · mềm: <span class="s">${fmtNum(s.quantity)}/${fmtNum(s.unit_price)}/${fmtNum(s.amount)}</span>`});
+    else if(it.status==='missing') diffs.push({ic:'⚠️',lbl:'Hàng: '+nm,val:'chỉ xuất hiện ở một bản'});
+  });
+
+  const n=diffs.length;
+  const headline = ok
+    ? 'Tuyệt vời! Hai bản khớp nhau.'
+    : `Tôi tìm thấy ${n} điểm cần bạn kiểm tra.`;
+  const sub = `Độ khớp ${r.match_score}%` + (meta && meta.source==='ocr'
+    ? ` · đọc từ ảnh (OCR ${Math.round((meta.ocr_confidence||0)*100)}%)` : '');
+
+  const row=document.createElement('div'); row.className='msg bot';
+  let diffHtml = ok
+    ? '<div class="allgood">✅ Tất cả các trường quan trọng đều trùng khớp.</div>'
+    : diffs.map(d=>`<div class="diff"><div class="k">${d.ic}</div><div><div class="lbl">${esc(d.lbl)}</div><div class="val">${d.val}</div></div></div>`).join('');
+
+  const detail = buildDetailTable(r);
+  const reviewNote = (r.needs_review&&r.needs_review.length)
+    ? `<div class="val" style="margin-top:10px;color:var(--warn)">⚠️ Vài trường độ tin cậy thấp, nên kiểm tra tay: ${esc(r.needs_review.join(', '))}</div>` : '';
+
+  row.innerHTML = `<div class="mava">📋</div>
+    <div class="card">
+      <div class="top ${ok?'ok':'bad'}">
+        <div class="ic">${ok?'✅':'⚠️'}</div>
+        <div><div class="t">${headline}</div><div class="s">${sub}</div></div>
+      </div>
+      <div class="body">
+        ${diffHtml}
+        ${reviewNote}
+        <button class="toggle">📊 Xem bảng chi tiết</button>
+        <div class="detail">${detail}</div>
+      </div>
+    </div>`;
+  const tog=row.querySelector('.toggle'), det=row.querySelector('.detail');
+  tog.onclick=()=>{det.classList.toggle('open');
+    tog.textContent = det.classList.contains('open')?'▲ Thu gọn bảng':'📊 Xem bảng chi tiết';};
+  M.appendChild(row); scroll();
+
+  bubble(ok ? 'Bạn có thể hỏi thêm bất cứ điều gì về chứng từ này nhé.'
+            : 'Bạn muốn tôi giải thích kỹ điểm nào không? Cứ hỏi tôi.','bot');
+}
+
+function buildDetailTable(r){
+  let h=`<table><thead><tr><th>Trường</th><th>Bản cứng</th><th>Bản mềm</th><th></th></tr></thead><tbody>`;
+  r.fields.forEach(f=>{h+=`<tr><td>${esc(f.label)}</td><td>${esc(f.hard)}</td><td>${esc(f.soft)}</td><td><span class="pill ${f.status}">${f.status}</span></td></tr>`;});
+  h+=`</tbody></table>`;
+  if(r.line_items.length){
+    h+=`<table style="margin-top:8px"><thead><tr><th>Mô tả</th><th>SL c/m</th><th>ĐG c/m</th><th>TT c/m</th><th></th></tr></thead><tbody>`;
+    r.line_items.forEach(it=>{const a=it.hard||{},b=it.soft||{};
+      h+=`<tr><td>${esc(a.description||b.description||'')}</td><td>${fmtNum(a.quantity)}/${fmtNum(b.quantity)}</td><td>${fmtNum(a.unit_price)}/${fmtNum(b.unit_price)}</td><td>${fmtNum(a.amount)}/${fmtNum(b.amount)}</td><td><span class="pill ${it.status}">${it.status}</span></td></tr>`;});
+    h+=`</tbody></table>`;
   }
+  return h;
+}
+
+/* ----- hỏi đáp ----- */
+const q=document.getElementById('q');
+q.addEventListener('input',()=>{q.style.height='auto';q.style.height=Math.min(q.scrollHeight,120)+'px';});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}});
+document.getElementById('sendBtn').onclick=sendChat;
+
+async function sendChat(){
+  const text=q.value.trim(); if(!text) return;
+  bubble(text,'user'); q.value=''; q.style.height='auto';
+  if(!S.reconciled){
+    bubble('Mình cần 2 bản chứng từ trước đã nhé 🙂 Hãy đính kèm **bản cứng** và **bản mềm** rồi bấm **“Đối chiếu 2 bản”**, sau đó mình trả lời câu hỏi của bạn.','bot');
+    return;
+  }
+  const t=typing();
+  const fd=new FormData(); fd.append('question',text);
+  try{
+    const res=await fetch('/api/chat',{method:'POST',body:fd});
+    const data=await res.json(); t.remove();
+    if(!res.ok){ bubble('⚠ '+(data.error||'Lỗi'),'bot'); return; }
+    let src=(data.sources||[]).map(s=>s.source).filter((v,i,a)=>a.indexOf(v)===i).join(', ');
+    const row=bubble(data.answer,'bot');
+    if(src) row.querySelector('.b').innerHTML += `<div class="val" style="margin-top:7px;font-size:11px;color:var(--mut)">📎 Nguồn: ${esc(src)}</div>`;
+  }catch(e){ t.remove(); bubble('⚠ '+e.message,'bot'); }
+}
+
+greet();
+
+/* auto-demo cho chụp màn hình: /?demo=1 */
+if(location.search.includes('demo=1')){
+  window.addEventListener('load',()=>setTimeout(async()=>{
+    await document.getElementById('sampleBtn').onclick();
+    await runMatch();
+    q.value='Tổng tiền hai bản có khớp không?'; await sendChat();
+  },300));
 }
 </script>
 </body>
