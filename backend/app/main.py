@@ -9,6 +9,8 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .ocr import get_ocr
+from .barcode import read_codes, extract_key
+from . import repo
 from .extract.extractor import get_extractor
 from .reconcile.reconciler import reconcile
 from .rag.chatbot import Chatbot
@@ -95,6 +97,63 @@ async def ingest(
         "soft_doc": soft_doc.to_dict(),
         "hard_meta": hard_meta,
         "soft_meta": soft_meta,
+    }
+
+
+@app.post("/api/scan")
+async def scan(hard_file: UploadFile = File(...)):
+    """Scan 1 ảnh bản cứng -> đọc mã QR -> tự tra bản mềm trong kho -> đối chiếu.
+
+    Nếu không có QR, fallback: OCR ảnh rồi lấy số chứng từ làm khóa tra cứu.
+    """
+    content = await hard_file.read()
+
+    # 1) Đọc khóa từ QR/barcode
+    codes = read_codes(content)
+    key = extract_key(codes)
+    key_source = "qr" if key else None
+
+    # 2) OCR nội dung bản cứng (để đối chiếu)
+    ocr = get_ocr()
+    ocr_res = ocr.image_to_text(content)
+    hard_text = ocr_res.text
+    extractor = get_extractor()
+    hard_doc = extractor.extract(hard_text)
+
+    # 3) Không có QR -> dùng số chứng từ OCR được làm khóa
+    if not key:
+        key = hard_doc.doc_number
+        key_source = "ocr" if key else None
+
+    if not key:
+        return JSONResponse(status_code=422, content={
+            "error": "Không đọc được mã định danh (QR) và cũng không trích được số chứng từ từ ảnh."
+        })
+
+    # 4) Tra kho bản mềm theo khóa
+    found = repo.find(key)
+    if not found:
+        return JSONResponse(status_code=404, content={
+            "error": f"Không tìm thấy bản mềm cho mã '{key}' trong kho.",
+            "detected_key": key, "key_source": key_source,
+            "available_keys": repo.list_keys(),
+        })
+    soft_text, matched_key = found
+    soft_doc = extractor.extract(soft_text)
+
+    result = reconcile(hard_doc, soft_doc)
+    _state.update({"hard_text": hard_text, "soft_text": soft_text, "reconcile": result})
+    _chatbot.load(hard_text, soft_text, result)
+
+    return {
+        "detected_key": key,
+        "matched_key": matched_key,
+        "key_source": key_source,         # 'qr' hoặc 'ocr'
+        "reconcile": result,
+        "hard_doc": hard_doc.to_dict(),
+        "soft_doc": soft_doc.to_dict(),
+        "hard_meta": {"source": "ocr", "ocr_confidence": round(ocr_res.confidence, 3),
+                      "ocr_engine": ocr_res.engine},
     }
 
 

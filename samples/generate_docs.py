@@ -19,6 +19,7 @@ import json
 import random
 from pathlib import Path
 
+import qrcode
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 random.seed(42)  # tái lập được
@@ -46,6 +47,7 @@ F_MONO = _font("consola.ttf", 16)
 DOCSETS = [
     {
         "name": "01_commercial_invoice",
+        "key": "INV-2024-0912",
         "title": "COMMERCIAL INVOICE",
         "fields": [
             ("Invoice No", "INV-2024-0912"),
@@ -75,6 +77,7 @@ DOCSETS = [
     },
     {
         "name": "02_packing_list",
+        "key": "PL-2024-0912",
         "title": "PACKING LIST",
         "fields": [
             ("Packing List No", "PL-2024-0912"),
@@ -99,6 +102,7 @@ DOCSETS = [
     },
     {
         "name": "03_bill_of_lading",
+        "key": "MAEU-7788991",
         "title": "BILL OF LADING",
         "fields": [
             ("B/L No", "MAEU-7788991"),
@@ -124,6 +128,7 @@ DOCSETS = [
     },
     {
         "name": "04_to_khai_hai_quan",
+        "key": "103456789012",
         "title": "TỜ KHAI HẢI QUAN NHẬP KHẨU",
         "fields": [
             ("Số tờ khai", "103456789012"),
@@ -151,6 +156,7 @@ DOCSETS = [
     },
     {
         "name": "05_certificate_of_origin",
+        "key": "E24-0456789",
         "title": "CERTIFICATE OF ORIGIN (FORM E)",
         "fields": [
             ("C/O No", "E24-0456789"),
@@ -223,15 +229,33 @@ def _to_text(doc: dict) -> str:
     return "\n".join(lines)
 
 
+def _make_qr(payload: str, size: int = 185) -> Image.Image:
+    # ECC mức H (sửa tới ~30%) để QR vẫn đọc được qua nhiễu/xoay của ảnh scan.
+    qr = qrcode.QRCode(border=3, box_size=9,
+                       error_correction=qrcode.constants.ERROR_CORRECT_H)
+    qr.add_data(payload)
+    qr.make(fit=True)
+    return qr.make_image(fill_color="black", back_color="white").convert("RGB").resize((size, size))
+
+
 def _render_image(doc: dict, scan: bool = True) -> Image.Image:
     W, H = 960, 1200
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
     x0, y = 50, 40
 
+    # Mã QR in sẵn ở góc phải (khóa định danh để scan là tự tra bản mềm)
+    if doc.get("key"):
+        payload = json.dumps({"id": doc["key"], "type": doc["name"][3:]}, ensure_ascii=False)
+        qr = _make_qr(payload)
+        img.paste(qr, (W - qr.width - 50, 35))
+        d.text((W - qr.width - 50, 35 + qr.height + 2), f"Mã: {doc['key']}", font=_font("arial.ttf", 13), fill="black")
+
     d.text((x0, y), doc["title"], font=F_TITLE, fill="black")
     y += 55
-    d.line((x0, y, W - 50, y), fill="black", width=2)
+    # Gạch chân tiêu đề: dừng trước cột QR để không cắt ngang mã (làm hỏng QR).
+    line_right = (W - 185 - 70) if doc.get("key") else (W - 50)
+    d.line((x0, y, line_right, y), fill="black", width=2)
     y += 20
 
     for label, val in doc["fields"]:
@@ -285,8 +309,12 @@ def _scan_effect(img: Image.Image) -> Image.Image:
     return img
 
 
+SOFT_REPO = Path(__file__).resolve().parent / "soft_repo"
+
+
 def main():
     OUT.mkdir(exist_ok=True)
+    SOFT_REPO.mkdir(exist_ok=True)
     manifest = []
     for doc in DOCSETS:
         name = doc["name"]
@@ -295,6 +323,10 @@ def main():
         (OUT / f"{name}_soft.txt").write_text(_to_text(doc), encoding="utf-8")
         (OUT / f"{name}_hard_truth.txt").write_text(_to_text(hard), encoding="utf-8")
         _render_image(hard, scan=True).save(OUT / f"{name}_hard.png")
+
+        # Kho bản mềm: đặt tên theo khóa để scan QR là tra ra ngay
+        if doc.get("key"):
+            (SOFT_REPO / f"{doc['key']}.txt").write_text(_to_text(doc), encoding="utf-8")
 
         expected = {
             "name": name,

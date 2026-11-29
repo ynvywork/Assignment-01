@@ -1,0 +1,18 @@
+TỜ KHAI HẢI QUAN NHẬP KHẨU
+
+Số tờ khai: 103456789012
+Ngày đăng ký: 17/03/2024
+Người nhập khẩu: CÔNG TY CP XUẤT NHẬP KHẨU VIỆT NAM
+Mã số thuế: 0309876543
+Người xuất khẩu: GLOBAL TRADING CO., LTD
+Điều kiện giao hàng: CIF
+Đồng tiền: USD
+Số container: TCLU 1234567
+
+Description                   HS Code          Qty    Unit Price        Amount
+Áo thun cotton                6109.10         1000          3.50       3500.00
+Áo khoác jean                 6203.42          200         18.00       3600.00
+Thắt lưng da                  4203.30          500          4.20       2100.00
+
+Tổng trị giá: USD 9200.00
+Thuế suất NK: 20%

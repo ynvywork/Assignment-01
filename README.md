@@ -37,6 +37,23 @@ Mở http://localhost:8000 → upload 2 chứng từ (hoặc dán text) → xem 
 > adapter mock + ô dán text, phần trích xuất & chat có fallback rule-based. Cắm engine thật
 > bằng biến môi trường (xem `docs/02-architecture.md`).
 
+## Scan QR → tự tra bản mềm (không cần upload 2 bản)
+
+Chứng từ XNK thường có **mã định danh duy nhất in sẵn** (số tờ khai, số B/L, số invoice, hoặc
+mã vạch hải quan). DocMatch tận dụng điều này: nhân viên **chỉ scan 1 ảnh bản cứng** có **QR** →
+hệ thống đọc mã → **tự tìm đúng bản mềm** trong kho → đối chiếu. Không phải chọn tay bản nào.
+
+- Chứng từ mẫu được in sẵn **QR** (mã hóa khóa định danh, vd `INV-2024-0912`).
+- Kho bản mềm: `samples/soft_repo/<KHÓA>.txt` (production: thay bằng DB/hệ thống lưu trữ, cùng
+  interface `app/repo.py: find()`).
+- Luồng: `POST /api/scan` (chỉ 1 ảnh) → đọc QR (OpenCV) → tra kho → OCR + đối chiếu.
+- Không có QR? Hệ thống fallback: OCR ảnh rồi lấy **số chứng từ** làm khóa tra cứu.
+
+Trên UI: bấm **“📷 Scan bản cứng (tự tra bản mềm)”**, chọn ảnh `samples/generated/*_hard.png`.
+
+> Đọc QR dùng OpenCV (đi kèm EasyOCR). Muốn đọc thêm **barcode 1D** (mã vạch hải quan Code 39):
+> `pip install pyzbar`.
+
 ## Dữ liệu test (chứng từ giả)
 
 Sinh sẵn 5 bộ chứng từ XNK để test (invoice, packing list, B/L, tờ khai hải quan, C/O),

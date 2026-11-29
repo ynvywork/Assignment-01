@@ -119,6 +119,8 @@
     <label class="slot" id="slotSoft">📄 Bản mềm (file gốc)
       <input type="file" id="fSoft" accept="image/*,.pdf,.txt,.json,.csv" hidden>
     </label>
+    <button class="ghost" id="scanBtn">📷 Scan bản cứng (tự tra bản mềm)</button>
+    <input type="file" id="fScan" accept="image/*" hidden>
     <button class="ghost" id="sampleBtn">✨ Dùng dữ liệu mẫu</button>
   </div>
   <button class="cta" id="matchBtn" disabled>Đối chiếu 2 bản</button>
@@ -154,7 +156,7 @@ function typing(){
 }
 
 function greet(){
-  bubble('Xin chào 👋 Tôi là trợ lý đối chiếu chứng từ.\n\nHãy đính kèm **bản cứng** (ảnh/scan) và **bản mềm** (file gốc) bên dưới, rồi bấm **“Đối chiếu 2 bản”**. Tôi sẽ kiểm tra xem nội dung có khớp nhau không và chỉ ra điểm lệch (nếu có).\n\nChưa có chứng từ? Bấm **“Dùng dữ liệu mẫu”** để thử ngay.','bot');
+  bubble('Xin chào 👋 Tôi là trợ lý đối chiếu chứng từ. Có 2 cách dùng:\n\n📷 **Nhanh nhất** — nếu chứng từ có **mã QR**: bấm **“Scan bản cứng (tự tra bản mềm)”**, tôi tự đọc mã và tìm đúng bản mềm trong kho để đối chiếu.\n\n📎 **Thủ công** — đính kèm cả **bản cứng** và **bản mềm** rồi bấm **“Đối chiếu 2 bản”**.\n\nChưa có chứng từ? Bấm **“Dùng dữ liệu mẫu”** để thử ngay.','bot');
 }
 
 /* ----- đính kèm ----- */
@@ -178,6 +180,28 @@ function setSlot(k, file, text, name){ S[k] = {file, text, name}; refreshSlots()
 
 document.getElementById('fHard').onchange=e=>{const f=e.target.files[0]; if(f) setSlot('hard', f, null, f.name);};
 document.getElementById('fSoft').onchange=e=>{const f=e.target.files[0]; if(f) setSlot('soft', f, null, f.name);};
+
+/* ----- scan tự tra: chỉ gửi bản cứng, hệ thống đọc QR -> tra kho bản mềm ----- */
+document.getElementById('scanBtn').onclick=()=>document.getElementById('fScan').click();
+document.getElementById('fScan').onchange=e=>{const f=e.target.files[0]; if(f) scanAndMatch(f); e.target.value='';};
+async function scanAndMatch(file){
+  bubble('Mình scan một bản cứng, nhờ bạn tự tra bản mềm giúp nhé 📷','user');
+  const t=typing();
+  const fd=new FormData(); fd.append('hard_file', file);
+  try{
+    const res=await fetch('/api/scan',{method:'POST',body:fd});
+    const data=await res.json(); t.remove();
+    if(!res.ok){
+      let m=data.error||'Có lỗi xảy ra.';
+      if(data.detected_key) m+=`\n\nMã đọc được: **${data.detected_key}**. Hãy kiểm tra bản mềm đã có trong kho chưa.`;
+      bubble('⚠️ '+m,'bot'); return;
+    }
+    const via = data.key_source==='qr' ? 'mã QR' : 'số chứng từ (OCR)';
+    bubble(`📷 Đã đọc ${via}: **${data.detected_key}** → tìm thấy bản mềm tương ứng trong kho ✅\nĐang đối chiếu…`,'bot');
+    S.reconciled=true;
+    renderResult(data.reconcile, data.hard_meta);
+  }catch(e){ t.remove(); bubble('⚠️ '+e.message,'bot'); }
+}
 
 document.getElementById('sampleBtn').onclick=async()=>{
   try{
@@ -305,11 +329,11 @@ async function sendChat(){
 
 greet();
 
-/* auto-demo cho chụp màn hình: /?demo=1 */
+/* auto-demo cho chụp màn hình: /?demo=1 (luồng scan QR tự tra) */
 if(location.search.includes('demo=1')){
   window.addEventListener('load',()=>setTimeout(async()=>{
-    await document.getElementById('sampleBtn').onclick();
-    await runMatch();
+    const blob=await (await fetch('/samples/generated/01_commercial_invoice_hard.png')).blob();
+    await scanAndMatch(new File([blob],'01_commercial_invoice_hard.png',{type:'image/png'}));
     q.value='Tổng tiền hai bản có khớp không?'; await sendChat();
   },300));
 }

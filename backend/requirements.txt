@@ -9,6 +9,11 @@ python-multipart==0.0.20
 # pytesseract              # cần cài thêm Tesseract-OCR + gói ngôn ngữ 'vie' (nhẹ hơn easyocr)
 # pdf2image                # tách trang PDF thành ảnh
 
+# --- Đọc mã QR / barcode trên bản cứng (tự tra bản mềm) ---
+# qrcode                   # chỉ cần để SINH chứng từ mẫu có QR (samples/generate_docs.py)
+# (đọc QR dùng OpenCV đã đi kèm EasyOCR — không cần cài thêm)
+# pyzbar                   # tùy chọn: đọc thêm barcode 1D (vd mã vạch hải quan Code 39)
+
 # --- On-prem production (tùy chọn) ---
 # vietocr==0.3.13          # OCR tiếng Việt + chữ viết tay
 # requests==2.32.3         # gọi Ollama / OpenAI-compatible
