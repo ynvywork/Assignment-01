@@ -85,10 +85,11 @@ class RuleExtractor:
                 doc.currency = cur
                 break
 
+        # tot\w* để chịu lỗi OCR 'Total'->'Totai'; chấp nhận currency trước số.
         total_raw = _find([
-            r"(?:grand\s*total|total\s*amount|tổng\s*(?:cộng|tiền|tiền thanh toán))"
-            r"\s*[:.]?\s*(?:[A-Z]{3})?\s*([0-9][0-9.,\s]*)",
-            r"\btotal\b\s*[:.]?\s*(?:[A-Z]{3})?\s*([0-9][0-9.,]*)",
+            r"(?:grand\s*tot\w*|tot\w*\s*amount|tổng\s*(?:cộng|tiền|trị giá|tiền thanh toán))"
+            r"\s*[:.]?\s*(?:[A-Z]{3})?\s*([0-9][0-9.,]*)",
+            r"\btot\w*\b\s*[:.]?\s*(?:[A-Z]{3})?\s*([0-9][0-9.,]*)",
         ], text)
         doc.total_amount = parse_number(total_raw)
 
@@ -130,36 +131,49 @@ class RuleExtractor:
 
         return doc
 
-    # Từ khóa của các dòng KHÔNG phải hàng hóa (header/metadata)
+    # Từ khóa của các dòng KHÔNG phải hàng hóa (header/metadata). 'tota'/'amount'
+    # để loại dòng tổng tiền (kể cả OCR 'Totai').
     _NOT_ITEM = re.compile(
-        r"invoice|date|ngày|seller|buyer|shipper|consignee|tax|mst|container|"
-        r"weight|trọng lượng|incoterm|currency|total|tổng|address|no\b|hs code",
+        r"invoice|date|ngày|seller|buyer|shipper|consignee|exporter|importer|"
+        r"tax|mst|mã số|container|cont\b|weight|trọng lượng|incoterm|currency|"
+        r"đồng tiền|tota|tổng|amount|trị giá|address|địa chỉ|\bno\b|number|\bsố\b|"
+        r"port|vessel|freight|form|country|origin|xuất xứ|điều kiện|người|hs code",
         re.IGNORECASE,
     )
-    # Dòng hàng phải có ít nhất một số kiểu tiền tệ: 3.50 / 3500.00 / 1,234.56
-    _MONEY = re.compile(r"\d[\d,]*\.\d{1,2}\b")
+    _MONEY = re.compile(r"\d[\d,]*\.\d{1,2}\b")               # số kiểu tiền: 3.50 / 3500.00
+    # HS 6109.10 / 6109.10.00; chịu khi OCR đọc chấm giữa thành space ("6109 10").
+    # Nhóm thứ 3 chỉ nhận dấu chấm để không nuốt nhầm số lượng đứng sau.
+    _HS = re.compile(r"\b(\d{4}[.\s]\d{2}(?:\.\d{2,4})?)\b")
 
     def _extract_line_items(self, text: str) -> list[LineItem]:
-        """Heuristic: dòng có mô tả + số kiểu tiền tệ, loại các dòng metadata."""
+        """Trích dòng hàng, bền với text OCR (ngăn bằng 1 space, HS lẫn trong dòng).
+
+        - Tách HS code ra trước rồi loại khỏi danh sách số (tránh tính HS thành SL).
+        - Mô tả = cụm chữ dẫn đầu trước con số đầu tiên (chuẩn hóa để khớp giữa cứng/mềm).
+        - Nhận dòng có số tiền thập phân HOẶC >=3 số (bảng số lượng nguyên như packing list).
+        """
         items: list[LineItem] = []
         for line in text.splitlines():
-            if self._NOT_ITEM.search(line) or not self._MONEY.search(line):
+            if self._NOT_ITEM.search(line):
                 continue
-            nums = re.findall(r"[0-9][0-9.,]*", line)
-            if len(nums) >= 2 and re.search(r"[A-Za-zÀ-ỹ]{3,}", line):
-                desc = norm_space(re.split(r"\s{2,}|\t", line)[0])
-                parsed = [parse_number(n) for n in nums]
-                hs = ""
-                hsm = re.search(r"\b(\d{4}\.?\d{2}\.?\d{2,4})\b", line)
-                if hsm:
-                    hs = hsm.group(1)
-                it = LineItem(description=desc[:80], hs_code=hs)
-                vals = [p for p in parsed if p is not None]
-                if vals:
-                    it.amount = vals[-1]
-                    it.quantity = vals[0] if len(vals) >= 2 else None
-                    it.unit_price = vals[-2] if len(vals) >= 3 else None
-                items.append(it)
+            if not re.search(r"[A-Za-zÀ-ỹ]{3,}", line):
+                continue
+            hsm = self._HS.search(line)
+            hs = hsm.group(1) if hsm else ""
+            work = line.replace(hs, " ", 1) if hs else line
+            nums = [parse_number(n) for n in re.findall(r"\d[\d.,]*", work)]
+            nums = [n for n in nums if n is not None]
+            has_money = bool(self._MONEY.search(line))
+            if not (has_money or len(nums) >= 3) or len(nums) < 2:
+                continue
+            # mô tả = chữ dẫn đầu (chỉ chữ cái/ký hiệu) tới con số đầu tiên
+            dm = re.match(r"\s*([A-Za-zÀ-ỹ][A-Za-zÀ-ỹ&().,'\- ]*?)\s+\d", line)
+            desc = norm_space(dm.group(1)) if dm else norm_space(line)
+            it = LineItem(description=desc[:80], hs_code=hs)
+            it.amount = nums[-1]
+            it.quantity = nums[0]
+            it.unit_price = nums[-2] if len(nums) >= 3 else None
+            items.append(it)
         return items[:50]
 
 

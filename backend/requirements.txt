@@ -3,11 +3,11 @@ fastapi==0.115.6
 uvicorn[standard]==0.34.0
 python-multipart==0.0.20
 
-# --- OCR engines (tùy chọn — cài khi muốn OCR ảnh thật) ---
-# pytesseract==0.3.13      # cần cài Tesseract-OCR + gói ngôn ngữ 'vie'
-# pillow==11.1.0
-# easyocr==1.7.2           # hỗ trợ tiếng Việt, tải model lần đầu
-# pdf2image==1.17.0        # tách trang PDF thành ảnh
+# --- OCR engines (tùy chọn — cài khi muốn OCR ảnh thật, xem README mục "Test OCR ảnh") ---
+# easyocr                  # hỗ trợ tiếng Việt, chạy CPU, tự tải model (khuyến nghị để test nhanh)
+# pillow                   # cần cho mọi engine OCR (đọc ảnh); cũng dùng để sinh chứng từ giả
+# pytesseract              # cần cài thêm Tesseract-OCR + gói ngôn ngữ 'vie' (nhẹ hơn easyocr)
+# pdf2image                # tách trang PDF thành ảnh
 
 # --- On-prem production (tùy chọn) ---
 # vietocr==0.3.13          # OCR tiếng Việt + chữ viết tay

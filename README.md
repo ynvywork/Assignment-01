@@ -58,10 +58,39 @@ Chạy QC đối chiếu cả 5 bộ và so với đáp án:
 cd backend && python -m tests.verify_generated
 ```
 
-**Test OCR ảnh thật**: bật engine (`OCR_ENGINE=tesseract` hoặc `easyocr`), vào UI upload
-`*_hard.png` ở ô bản cứng + dán `*_soft.txt` ở ô bản mềm → bấm Đối chiếu.
-> Bản viết tay thật của bạn: upload trực tiếp như `*_hard.png`. Để OCR chữ viết tay chính
-> xác cần `OCR_ENGINE=vietocr` (xem `docs/02-architecture.md`).
+### Test OCR ảnh thật (không cần GPU)
+
+Cài một engine OCR (chạy CPU được):
+```bash
+pip install easyocr         # hỗ trợ tiếng Việt, tự tải model lần đầu, KHÔNG cần GPU
+# hoặc: pip install pytesseract pillow   (cần cài thêm Tesseract-OCR + gói ngôn ngữ 'vie')
+```
+
+**Cách 1 — CLI** (nhanh, không cần mở server):
+```bash
+cd backend
+OCR_ENGINE=easyocr PYTHONIOENCODING=utf-8 python ocr_image.py \
+    ../samples/generated/01_commercial_invoice_hard.png \
+    --soft ../samples/generated/01_commercial_invoice_soft.txt
+```
+→ OCR ảnh bản cứng, trích xuất, rồi in bảng đối chiếu ngay trên terminal.
+
+**Cách 2 — UI**: chạy server với `OCR_ENGINE=easyocr` (hoặc `auto` để tự dò engine có sẵn),
+vào http://localhost:8000 → upload `*_hard.png` ở ô bản cứng + dán `*_soft.txt` ở ô bản mềm → Đối chiếu.
+```bash
+OCR_ENGINE=auto PYTHONIOENCODING=utf-8 python -m uvicorn app.main:app --port 8000
+```
+
+> **Bản viết tay thật của bạn**: upload trực tiếp như `*_hard.png`. EasyOCR/Tesseract đọc chữ
+> *in* tốt nhưng chữ *viết tay* kém — để chính xác cần `OCR_ENGINE=vietocr` (production, xem
+> `docs/02-architecture.md`).
+
+**Kết quả thực nghiệm (EasyOCR CPU, 5 bộ mẫu):** cả 5 cho verdict đúng đáp án — 4 bộ "CÓ ĐIỂM
+LỆCH" (kể cả tờ khai tiếng Việt), 1 bộ "KHỚP" (C/O, không báo nhầm dù OCR nhiễu). Đối chiếu
+**mức field** (số chứng từ, ngày, các bên, tổng tiền, container) rất tin cậy. **Giới hạn đã biết:**
+OCR đôi khi làm mất dấu chấm thập phân ở đuôi (vd `2100.00`→`2100 00`) khiến *thành tiền* một
+số dòng hàng bị sai → hệ thống **flag để người review**. Muốn trích bảng chính xác tuyệt đối từ
+ảnh scan: bật extractor LLM (`LLM_PROVIDER=ollama`) hoặc OCR tốt hơn (VietOCR/VLM).
 
 ## Cấu trúc
 

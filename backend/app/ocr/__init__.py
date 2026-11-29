@@ -60,17 +60,23 @@ class TesseractOCR(BaseOCR):
         data = self._pt.image_to_data(
             img, lang=settings.OCR_LANG, output_type=self._pt.Output.DICT
         )
-        words, confs = [], []
-        for w, c in zip(data["text"], data["conf"]):
-            if w.strip():
-                words.append(w)
-                try:
-                    cf = float(c)
-                    if cf >= 0:
-                        confs.append(cf)
-                except ValueError:
-                    pass
-        text = " ".join(words)
+        # Dựng lại theo dòng bằng (block, par, line) để giữ bố cục.
+        lines: dict = {}
+        confs = []
+        n = len(data["text"])
+        for i in range(n):
+            w = data["text"][i].strip()
+            if not w:
+                continue
+            key = (data["block_num"][i], data["par_num"][i], data["line_num"][i])
+            lines.setdefault(key, []).append(w)
+            try:
+                cf = float(data["conf"][i])
+                if cf >= 0:
+                    confs.append(cf)
+            except ValueError:
+                pass
+        text = "\n".join(" ".join(ws) for _, ws in sorted(lines.items()))
         conf = (sum(confs) / len(confs) / 100.0) if confs else 0.0
         return OCRResult(text=text, confidence=conf, engine="tesseract")
 
@@ -92,11 +98,35 @@ class EasyOCR(BaseOCR):
     def image_to_text(self, image_bytes: bytes) -> OCRResult:
         img = self._Image.open(self._io.BytesIO(image_bytes)).convert("RGB")
         arr = self._np.array(img)
-        results = self._reader.readtext(arr)
-        texts = [r[1] for r in results]
-        confs = [r[2] for r in results]
+        results = self._reader.readtext(arr)  # (box, text, conf)
+        # Gom các box có tâm y gần nhau thành cùng một dòng, sắp theo x.
+        boxes = []
+        for box, text, conf in results:
+            ys = [p[1] for p in box]
+            xs = [p[0] for p in box]
+            boxes.append({
+                "cy": sum(ys) / 4, "x": min(xs),
+                "h": max(ys) - min(ys), "text": text, "conf": conf,
+            })
+        boxes.sort(key=lambda b: b["cy"])
+        lines, cur, cur_y = [], [], None
+        for b in boxes:
+            tol = max(b["h"] * 0.6, 8)
+            if cur_y is None or abs(b["cy"] - cur_y) <= tol:
+                cur.append(b)
+                cur_y = b["cy"] if cur_y is None else (cur_y + b["cy"]) / 2
+            else:
+                lines.append(cur)
+                cur, cur_y = [b], b["cy"]
+        if cur:
+            lines.append(cur)
+        text = "\n".join(
+            " ".join(b["text"] for b in sorted(ln, key=lambda b: b["x"]))
+            for ln in lines
+        )
+        confs = [b["conf"] for b in boxes]
         conf = (sum(confs) / len(confs)) if confs else 0.0
-        return OCRResult(text=" ".join(texts), confidence=conf, engine="easyocr")
+        return OCRResult(text=text, confidence=conf, engine="easyocr")
 
 
 class VietOCR(BaseOCR):
@@ -114,15 +144,27 @@ class VietOCR(BaseOCR):
         )
 
 
+_ENGINES = {
+    "tesseract": TesseractOCR,
+    "easyocr": EasyOCR,
+    "vietocr": VietOCR,
+}
+
+
 def get_ocr() -> BaseOCR:
     engine = settings.OCR_ENGINE.lower()
+    if engine == "auto":
+        # Thử lần lượt engine thật, cái nào khởi tạo được thì dùng.
+        for name in ("easyocr", "tesseract"):
+            try:
+                return _ENGINES[name]()
+            except Exception:
+                continue
+        print("[ocr] auto: không có engine thật; dùng mock.")
+        return MockOCR()
     try:
-        if engine == "tesseract":
-            return TesseractOCR()
-        if engine == "easyocr":
-            return EasyOCR()
-        if engine == "vietocr":
-            return VietOCR()
+        if engine in _ENGINES:
+            return _ENGINES[engine]()
     except Exception as e:
         print(f"[ocr] engine '{engine}' không khả dụng ({e}); dùng mock.")
     return MockOCR()

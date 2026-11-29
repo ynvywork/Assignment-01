@@ -267,17 +267,18 @@ def _render_image(doc: dict, scan: bool = True) -> Image.Image:
 
 def _scan_effect(img: Image.Image) -> Image.Image:
     """Giả lập ảnh scan: xoay nhẹ, nhiễu hạt, mờ nhẹ, ngả vàng."""
-    angle = random.uniform(-1.4, 1.4)
+    angle = random.uniform(-1.2, 1.2)
     img = img.rotate(angle, expand=True, fillcolor="white")
-    # nhiễu muối tiêu
+    # nhiễu muối tiêu nhẹ (đủ trông giống scan, không phá chữ số)
     px = img.load()
     w, h = img.size
-    for _ in range(int(w * h * 0.015)):
+    for _ in range(int(w * h * 0.005)):
         xx = random.randint(0, w - 1)
         yy = random.randint(0, h - 1)
-        shade = random.randint(120, 180)
+        shade = random.randint(140, 190)
         px[xx, yy] = (shade, shade, shade)
-    img = img.filter(ImageFilter.GaussianBlur(0.5))
+    # không blur: giữ dấu chấm thập phân rõ (scan chất lượng khá). Bật nếu muốn khó hơn:
+    # img = img.filter(ImageFilter.GaussianBlur(0.3))
     # ngả vàng giấy
     overlay = Image.new("RGB", img.size, (252, 250, 242))
     img = Image.blend(img, overlay, 0.08)

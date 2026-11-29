@@ -9,10 +9,13 @@ def norm_space(s: str) -> str:
 
 
 def norm_text(s: str) -> str:
-    """Chuẩn hóa để so khớp text: bỏ dấu câu thừa, hạ hoa thường, gộp khoảng trắng."""
-    s = norm_space(s).lower()
-    s = re.sub(r"[.,;:]+$", "", s)
-    return s
+    """Chuẩn hóa để so khớp text: bỏ dấu câu, hạ hoa thường, gộp khoảng trắng.
+
+    Bỏ dấu câu giúp 'CO., LTD' == 'CO. LTD' (sai khác dấu phẩy do OCR không tính là lệch).
+    """
+    s = (s or "").lower()
+    s = re.sub(r"[^\w\s]", " ", s)      # thay dấu câu bằng khoảng trắng
+    return re.sub(r"\s+", " ", s).strip()
 
 
 def parse_number(s) -> float | None:
