@@ -110,9 +110,16 @@ vào http://localhost:8000 → upload `*_hard.png` ở ô bản cứng + dán `*
 OCR_ENGINE=auto PYTHONIOENCODING=utf-8 python -m uvicorn app.main:app --port 8000
 ```
 
-> **Bản viết tay thật của bạn**: upload trực tiếp như `*_hard.png`. EasyOCR/Tesseract đọc chữ
-> *in* tốt nhưng chữ *viết tay* kém — để chính xác cần `OCR_ENGINE=vietocr` (production, xem
-> `docs/02-architecture.md`).
+> **Chữ viết tay tiếng Việt**: EasyOCR/Tesseract đọc chữ *in* tốt nhưng *viết tay* kém. Dùng
+> **VietOCR** (đã cắm sẵn): `OCR_ENGINE=vietocr`. Pipeline: EasyOCR dò vùng chữ → VietOCR nhận
+> dạng. Cài trên Python 3.13:
+> ```bash
+> pip install vietocr --no-deps && pip install einops gdown pyyaml
+> OCR_ENGINE=vietocr python ocr_image.py <ảnh_viết_tay>    # có GPU: OCR_VIETOCR_DEVICE=cuda
+> ```
+
+**So khớp "nương dấu"**: khâu đối chiếu **bỏ qua sai lệch dấu tiếng Việt** (OCR đọc `KHẨU`→`KHAU`
+không bị tính là lệch), giảm báo nhầm — xem `app/extract/normalize.py: norm_match`.
 
 **Kết quả thực nghiệm (EasyOCR CPU, 5 bộ mẫu):** cả 5 cho verdict đúng đáp án — 4 bộ "CÓ ĐIỂM
 LỆCH" (kể cả tờ khai tiếng Việt), 1 bộ "KHỚP" (C/O, không báo nhầm dù OCR nhiễu). Đối chiếu

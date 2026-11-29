@@ -130,18 +130,78 @@ class EasyOCR(BaseOCR):
 
 
 class VietOCR(BaseOCR):
-    """(Production) Cắm VietOCR cho chữ viết tay tiếng Việt.
+    """OCR tiếng Việt (in + viết tay) — pipeline: EasyOCR detect vùng chữ -> VietOCR nhận dạng.
 
-    Luồng thực tế: detector (CRAFT/PaddleOCR) cắt từng dòng -> VietOCR nhận dạng.
-    Để trống có chủ đích — đây là ranh giới việc cho giai đoạn on-prem.
+    VietOCR (pbcquoc) chuyên tiếng Việt, mạnh hơn hẳn ở chữ viết tay. Nó chỉ nhận dạng
+    một ảnh dòng/chữ đã cắt, nên dùng detector của EasyOCR để tìm box rồi crop từng box.
+
+    Cài: pip install vietocr --no-deps && pip install einops gdown pyyaml
+    (torch/pillow/numpy đã có sẵn từ EasyOCR). Lần đầu tự tải model (~gdown).
+    Có GPU: đặt OCR_VIETOCR_DEVICE=cuda để nhanh hơn nhiều.
     """
     name = "vietocr"
 
     def __init__(self):
-        raise NotImplementedError(
-            "VietOCR adapter là phần production. Cài `vietocr` + detector dòng và "
-            "hiện thực image_to_text() tại đây."
+        import os
+        from vietocr.tool.predictor import Predictor
+        from vietocr.tool.config import Cfg
+        import easyocr
+        import numpy as np
+        from PIL import Image
+        import io
+
+        cfg = Cfg.load_config_from_name("vgg_transformer")  # độ chính xác cao (gồm viết tay)
+        cfg["device"] = os.getenv("OCR_VIETOCR_DEVICE", "cpu")
+        cfg["predictor"]["beamsearch"] = False
+        self._predictor = Predictor(cfg)
+        self._detector = easyocr.Reader(["vi"], gpu=False)  # chỉ dùng để dò vùng chữ
+        self._np = np
+        self._Image = Image
+        self._io = io
+        self.available = True
+
+    def image_to_text(self, image_bytes: bytes) -> OCRResult:
+        img = self._Image.open(self._io.BytesIO(image_bytes)).convert("RGB")
+        arr = self._np.array(img)
+        # EasyOCR detect -> danh sách box ngang [x_min, x_max, y_min, y_max]
+        horizontal, _ = self._detector.detect(arr)
+        boxes = horizontal[0] if horizontal else []
+
+        items = []
+        confs = []
+        for b in boxes:
+            x_min, x_max, y_min, y_max = [int(v) for v in b]
+            x_min, y_min = max(0, x_min), max(0, y_min)
+            if x_max - x_min < 3 or y_max - y_min < 3:
+                continue
+            crop = img.crop((x_min, y_min, x_max, y_max))
+            try:
+                text, prob = self._predictor.predict(crop, return_prob=True)
+            except Exception:
+                continue
+            if text and text.strip():
+                cy = (y_min + y_max) / 2
+                items.append({"cy": cy, "x": x_min, "h": y_max - y_min, "text": text.strip()})
+                confs.append(float(prob))
+
+        # Gom box cùng dòng (y gần nhau), sắp theo x
+        items.sort(key=lambda it: it["cy"])
+        lines, cur, cur_y = [], [], None
+        for it in items:
+            tol = max(it["h"] * 0.6, 8)
+            if cur_y is None or abs(it["cy"] - cur_y) <= tol:
+                cur.append(it)
+                cur_y = it["cy"] if cur_y is None else (cur_y + it["cy"]) / 2
+            else:
+                lines.append(cur)
+                cur, cur_y = [it], it["cy"]
+        if cur:
+            lines.append(cur)
+        text = "\n".join(
+            " ".join(i["text"] for i in sorted(ln, key=lambda i: i["x"])) for ln in lines
         )
+        conf = (sum(confs) / len(confs)) if confs else 0.0
+        return OCRResult(text=text, confidence=conf, engine="vietocr")
 
 
 _ENGINES = {

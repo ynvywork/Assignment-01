@@ -2,10 +2,26 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 
 
 def norm_space(s: str) -> str:
     return re.sub(r"\s+", " ", (s or "").strip())
+
+
+def strip_accents(s: str) -> str:
+    """Bỏ dấu tiếng Việt: 'KHẨU' -> 'KHAU', 'Người' -> 'Nguoi', 'đ/Đ' -> 'd/D'."""
+    s = (s or "").replace("đ", "d").replace("Đ", "D")
+    nfd = unicodedata.normalize("NFD", s)
+    return "".join(c for c in nfd if unicodedata.category(c) != "Mn")
+
+
+def norm_match(s: str) -> str:
+    """Chuẩn hóa để so khớp 'nương dấu': bỏ dấu câu + bỏ dấu tiếng Việt + gộp space.
+
+    Dùng cho đối chiếu để sai lệch dấu do OCR (KHAU vs KHẨU) không bị tính là lệch.
+    """
+    return strip_accents(norm_text(s))
 
 
 def norm_text(s: str) -> str:

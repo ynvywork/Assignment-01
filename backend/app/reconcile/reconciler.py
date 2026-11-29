@@ -6,7 +6,7 @@ chứng từ pháp lý. Kết quả gồm trạng thái từng field + so khớp
 from __future__ import annotations
 
 from ..schema import CanonicalDoc, CORE_FIELDS
-from ..extract.normalize import norm_text, parse_number
+from ..extract.normalize import norm_text, norm_match, parse_number
 
 # Ngưỡng lệch tương đối cho số (0.1%) — chỉ đủ nuốt sai số làm tròn/định dạng,
 # vẫn bắt được lệch nhỏ thật (vd 1250.5 vs 1255.0). Chứng từ cần bắt chặt.
@@ -36,7 +36,12 @@ def _compare_values(a, b) -> str:
         denom = max(abs(na), abs(nb), 1e-9)
         return "match" if abs(na - nb) / denom <= NUMERIC_TOL else "mismatch"
 
-    return "match" if norm_text(str(a)) == norm_text(str(b)) else "mismatch"
+    if norm_text(str(a)) == norm_text(str(b)):
+        return "match"
+    # So khớp "nương dấu": bỏ qua sai lệch dấu tiếng Việt (thường do OCR đọc sai dấu).
+    if norm_match(str(a)) == norm_match(str(b)):
+        return "match"
+    return "mismatch"
 
 
 def reconcile(hard: CanonicalDoc, soft: CanonicalDoc) -> dict:
@@ -82,7 +87,8 @@ def reconcile(hard: CanonicalDoc, soft: CanonicalDoc) -> dict:
 
 
 def _item_key(desc: str, hs: str) -> str:
-    return norm_text(hs) or norm_text(desc)
+    # nương dấu để dòng hàng khớp dù OCR đọc sai dấu mô tả tiếng Việt
+    return norm_match(hs) or norm_match(desc)
 
 
 def _reconcile_line_items(hard_items, soft_items) -> dict:

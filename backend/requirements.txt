@@ -14,6 +14,10 @@ python-multipart==0.0.20
 # (đọc QR dùng OpenCV đã đi kèm EasyOCR — không cần cài thêm)
 # pyzbar                   # tùy chọn: đọc thêm barcode 1D (vd mã vạch hải quan Code 39)
 
+# --- VietOCR: OCR tiếng Việt + CHỮ VIẾT TAY (adapter OCR_ENGINE=vietocr) ---
+# Cài trên Python 3.13 (vietocr ghim pillow cũ nên tách --no-deps):
+#   pip install vietocr --no-deps && pip install einops gdown pyyaml
+# Dùng detector của EasyOCR để dò vùng chữ -> VietOCR nhận dạng. Có GPU: OCR_VIETOCR_DEVICE=cuda
+
 # --- On-prem production (tùy chọn) ---
-# vietocr==0.3.13          # OCR tiếng Việt + chữ viết tay
 # requests==2.32.3         # gọi Ollama / OpenAI-compatible
