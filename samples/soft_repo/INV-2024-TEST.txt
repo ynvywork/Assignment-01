@@ -1,0 +1,15 @@
+COMMERCIAL INVOICE
+
+Invoice No: INV-2024-TEST
+Date: 20/03/2024
+Seller: GLOBAL TRADING CO., LTD
+Buyer: VIETNAM IMPORT JSC
+Incoterm: CIF
+Currency: USD
+
+Description                   HS Code          Qty    Unit Price        Amount
+Cotton T-Shirt                6109.10         1000          3.50       3500.00
+Denim Jacket                  6203.42          200         18.00       3600.00
+Leather Belt                  4203.30          500          4.20       2100.00
+
+Total Amount: USD 9200.00
