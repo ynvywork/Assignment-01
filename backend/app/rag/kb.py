@@ -27,6 +27,26 @@ _LIST_INTENT = re.compile(
     re.IGNORECASE,
 )
 _CORPUS = re.compile(r"chứng từ|tài liệu|hệ thống|tất cả|trong kho", re.IGNORECASE)
+# Người dùng gõ Ý ĐỊNH HÀNH ĐỘNG (không phải câu hỏi) -> hướng dẫn thao tác, đừng tra cứu
+_WANT_RECONCILE = re.compile(
+    r"^\s*(kiểm tra|bắt đầu|thực hiện|làm|chạy|tiến hành)?\s*(đối chiếu|so khớp|đối soát)\s*$",
+    re.IGNORECASE,
+)
+_WANT_PROVIDE = re.compile(
+    r"cung cấp|đính kèm|tải lên|upload|gửi\s+(file|bản|tài liệu|ảnh)|thêm\s+(file|bản|chứng từ)|quét|scan",
+    re.IGNORECASE,
+)
+_GUIDE_RECONCILE = (
+    "Để ĐỐI CHIẾU, hãy đưa chứng từ vào bằng các nút ở khung soạn (phía dưới):\n"
+    "• Nhanh nhất: bấm “Quét mã (tự tra)” → chọn ảnh/PDF bản cứng, tôi tự tìm bản mềm.\n"
+    "• Hoặc: đính kèm “Bản cứng” + “Bản mềm” rồi bấm “Đối chiếu 2 bản”.\n"
+    "Khung chat này dùng để HỎI về chứng từ đã có trong hệ thống."
+)
+_GUIDE_PROVIDE = (
+    "Bạn đưa file vào qua các nút ở khung soạn (phía dưới), không gửi qua ô chat:\n"
+    "• “Bản mềm”: đính kèm file bản mềm (hiện nhận .txt).\n"
+    "• “Bản cứng” / “Quét mã (tự tra)”: đưa ảnh/PDF bản cứng để OCR & đối chiếu."
+)
 # Câu hỏi có nhắc tới kết quả đối chiếu của phiên thì mới dùng ngữ cảnh phiên
 _RECON_REF = re.compile(r"đối chiếu|lệch|khớp|kết quả|vừa|bản cứng|bản mềm", re.IGNORECASE)
 
@@ -61,6 +81,13 @@ class KnowledgeBase:
         # Chuẩn hóa về NFC: client (trình duyệt) có thể gửi tiếng Việt dạng NFD khiến
         # các regex nhận dạng ý định không khớp.
         question = unicodedata.normalize("NFC", question or "")
+
+        # Ý định hành động (ra lệnh) -> hướng dẫn thao tác thay vì tra cứu/trả kết quả cũ
+        if _WANT_RECONCILE.search(question):
+            return {"answer": _GUIDE_RECONCILE, "sources": []}
+        if _WANT_PROVIDE.search(question):
+            return {"answer": _GUIDE_PROVIDE, "sources": []}
+
         docs = self._load()
         if not docs and not extra:
             return {"answer": "Kho chứng từ đang trống. Hãy thêm chứng từ vào hệ thống trước.",
