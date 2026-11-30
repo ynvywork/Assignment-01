@@ -21,4 +21,4 @@ python-multipart==0.0.20
 # Dùng detector của EasyOCR để dò vùng chữ -> VietOCR nhận dạng. Có GPU: OCR_VIETOCR_DEVICE=cuda
 
 # --- On-prem production (tùy chọn) ---
-# requests==2.32.3         # gọi Ollama / OpenAI-compatible
+# requests                 # gọi Ollama / API VLM (OCR chữ viết tay) / OpenAI-compatible

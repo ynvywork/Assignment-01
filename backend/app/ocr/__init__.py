@@ -204,10 +204,27 @@ class VietOCR(BaseOCR):
         return OCRResult(text=text, confidence=conf, engine="vietocr")
 
 
+class VLMOcr(BaseOCR):
+    """Đọc ảnh bằng Vision-LLM (đọc được chữ viết tay + hiểu bố cục). Cần VLM_API_KEY."""
+    name = "vlm"
+
+    def __init__(self):
+        from ..vlm_ocr import available, transcribe
+        if not available():
+            raise RuntimeError("VLM_API_KEY chưa đặt — không bật được engine vlm.")
+        self._transcribe = transcribe
+        self.available = True
+
+    def image_to_text(self, image_bytes: bytes) -> OCRResult:
+        text = self._transcribe(image_bytes)
+        return OCRResult(text=text, confidence=0.9, engine="vlm")
+
+
 _ENGINES = {
     "tesseract": TesseractOCR,
     "easyocr": EasyOCR,
     "vietocr": VietOCR,
+    "vlm": VLMOcr,
 }
 
 
