@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .ocr import get_ocr
+from .imaging import ensure_image_bytes
 from .barcode import read_codes, extract_key
 from . import repo
 from .extract.extractor import get_extractor
@@ -58,6 +59,7 @@ async def _read_input(text: str | None, file: UploadFile | None) -> tuple[str, d
         name = (file.filename or "").lower()
         if name.endswith((".txt", ".md", ".json", ".csv")):
             return content.decode("utf-8", errors="replace"), {**meta, "source": "file_text"}
+        content = ensure_image_bytes(file.filename, content)  # PDF -> ảnh
         ocr = get_ocr()
         result = ocr.image_to_text(content)
         return result.text, {
@@ -110,6 +112,7 @@ async def scan(hard_file: UploadFile = File(...)):
     Nếu không có QR, fallback: OCR ảnh rồi lấy số chứng từ làm khóa tra cứu.
     """
     content = await hard_file.read()
+    content = ensure_image_bytes(hard_file.filename, content)  # PDF scan -> ảnh
 
     # 1) Đọc khóa từ QR/barcode
     codes = read_codes(content)

@@ -12,6 +12,7 @@ Prototype: đọc lại kho mỗi câu hỏi (kho nhỏ). Production: cache/pers
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from .store import BM25Index
 from ..llm import get_llm
@@ -25,6 +26,9 @@ _LIST_INTENT = re.compile(
     r"liệt kê|danh sách|những|nào|bao nhiêu|mấy|có\s+\d|gồm|list|which|how many|count",
     re.IGNORECASE,
 )
+_CORPUS = re.compile(r"chứng từ|tài liệu|hệ thống|tất cả|trong kho", re.IGNORECASE)
+# Câu hỏi có nhắc tới kết quả đối chiếu của phiên thì mới dùng ngữ cảnh phiên
+_RECON_REF = re.compile(r"đối chiếu|lệch|khớp|kết quả|vừa|bản cứng|bản mềm", re.IGNORECASE)
 
 _SYSTEM = (
     "Bạn là trợ lý tra cứu chứng từ xuất nhập khẩu. Chỉ trả lời dựa trên ngữ cảnh "
@@ -54,6 +58,9 @@ class KnowledgeBase:
         return {"count": len(docs), "keys": [d["key"] for d in docs]}
 
     def answer(self, question: str, extra: dict | None = None) -> dict:
+        # Chuẩn hóa về NFC: client (trình duyệt) có thể gửi tiếng Việt dạng NFD khiến
+        # các regex nhận dạng ý định không khớp.
+        question = unicodedata.normalize("NFC", question or "")
         docs = self._load()
         if not docs and not extra:
             return {"answer": "Kho chứng từ đang trống. Hãy thêm chứng từ vào hệ thống trước.",
@@ -76,7 +83,8 @@ class KnowledgeBase:
         idx = BM25Index()
         for d in search_docs:
             idx.add(d["text"], d["key"])
-        if extra and extra.get("text"):
+        # Chỉ trộn ngữ cảnh phiên (kết quả đối chiếu) khi câu hỏi thực sự nhắc tới nó
+        if extra and extra.get("text") and _RECON_REF.search(question):
             idx.add(extra["text"], extra.get("source", "kết quả đối chiếu"))
 
         hits = idx.search(question, top_k=4)
@@ -138,6 +146,17 @@ class KnowledgeBase:
                     break
 
         if not filt_label:
+            # Câu hỏi chung về kho (vd "có bao nhiêu chứng từ", "liệt kê/phân loại") -> thống kê
+            if _CORPUS.search(q):
+                by_type: dict[str, list[str]] = {}
+                for d in docs:
+                    by_type.setdefault(_doc_kind(d["doc"]), []).append(d["key"])
+                lines = [f"• {t}: {len(ks)} ({', '.join(ks)})" for t, ks in sorted(by_type.items())]
+                return {
+                    "answer": f"Hệ thống hiện có {len(docs)} chứng từ, phân theo loại:\n"
+                              + "\n".join(lines),
+                    "sources": [{"source": d["key"], "snippet": "", "score": 1.0} for d in docs],
+                }
             return None  # không nhận ra bộ lọc -> để retrieval xử lý
 
         if not matches:

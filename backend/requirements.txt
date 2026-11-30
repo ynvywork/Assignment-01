@@ -7,7 +7,8 @@ python-multipart==0.0.20
 # easyocr                  # hỗ trợ tiếng Việt, chạy CPU, tự tải model (khuyến nghị để test nhanh)
 # pillow                   # cần cho mọi engine OCR (đọc ảnh); cũng dùng để sinh chứng từ giả
 # pytesseract              # cần cài thêm Tesseract-OCR + gói ngôn ngữ 'vie' (nhẹ hơn easyocr)
-# pdf2image                # tách trang PDF thành ảnh
+# PyMuPDF                  # đọc PDF scan (render trang -> ảnh để OCR/đọc QR). KHUYẾN NGHỊ.
+# pdf2image                # (thay thế) tách trang PDF thành ảnh — cần poppler ngoài
 
 # --- Đọc mã QR / barcode trên bản cứng (tự tra bản mềm) ---
 # qrcode                   # chỉ cần để SINH chứng từ mẫu có QR (samples/generate_docs.py)
